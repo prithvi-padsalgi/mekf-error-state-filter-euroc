@@ -107,7 +107,6 @@ omega_m = data.iloc[:, 1:4].to_numpy()  # columns 1,2,3: gyro x, y, z (rad/s)
 acceleration_m = data.iloc[:, 4:7].to_numpy()   # columns 4,5,6: acc x, y, z (m/s^2)
 
 
-
 t = t - t[0]
 dt = 1/200 #roughly size of each discreet step considering 200 Hz
 
@@ -177,19 +176,26 @@ j = np.searchsorted(t_leica0, t[CAL.stop])
 p = pos_leica[CAL_leica0].mean(axis=0) - R @ r
 v = np.array([0,0,0])
 
+surprise_list = []
+S_list = []
+
 for i in range(CAL.stop, len(omega_m) - 1):
-        H = H_Jacobian(R, r)
-        ω_old = omega_m[i] - bias_w
-        am = acceleration_m[i]
         ab = bias_a
         ωb = bias_w
+        ω_old = omega_m[i] - bias_w
+        am = acceleration_m[i]
         a = R @ (am - ab) + global_down
         p = p + v * dt + 0.5 * a * dt ** 2
         v = v + a * dt
         while t[i+1] >= t_leica0[j] >= t[i]:
+            H = H_Jacobian(R, r)
+            ab = bias_a
+            ωb = bias_w
             y = pos_leica[j] - (p + R @ r)
             S_inv = H @ P @ H.T + V
             S_inv = np.linalg.inv(S_inv)
+            surprise_list.append(y)
+            S_list.append(S_inv)
             K = P @ H.T @ S_inv
             δx = K @ y
             P = G_Jacobian(δx[6:9]) @ ((np.eye(18) - K @ H) @ P @ (np.eye(18) - K @ H).T + K @ V @ K.T) @ G_Jacobian(δx[6:9]).T # Joseph x G
@@ -198,6 +204,7 @@ for i in range(CAL.stop, len(omega_m) - 1):
             bias_a = ab + δx[9:12]
             bias_w = ωb + δx[12:15]
             qGL = Left_Multiplication(qGL) @ np.array([1, δx[6]/2, δx[7]/2, δx[8]/2])
+            qGL = qGL / np.linalg.norm(qGL)
             j += 1
         i += 1
         ω_next = omega_m[i] - bias_w
