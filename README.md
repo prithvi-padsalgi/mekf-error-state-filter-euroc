@@ -1,27 +1,66 @@
-# MEKF Error State Filter on EuRoC
+# IMU and Leica Position Fusion on EuRoC with a Multiplicative EKF
 
 ## Motivation
+
+### From Propulsive Landing to State Estimation
+
 My primary motivation for understanding the theory and implementing my own Kalman Filter began summer 2026 when I wanted to eventually develop
 a model rocket capable of propulsively landing itself. Given vast amount of online resources out there.
 however I wanted a deeper understanding of GNC and being swift wouldve worked against me in this situation. Thus, I chose to read a graduate level paper: Quaternion Kinematics for the Error-State Kalman Filter by Joan Solá to learn Kalman Filtering from first principles
 and test it on real-world flight data from ETH EuRoC MAV Dataset.
 
+### Penn State SSPL and the Teensy 4.1 Port
+
 Coincidently, although this project serves to one day be flown on my personal TVC, the Student Space Programs Laboratory (SSPL) organization at Penn State that I was a part of
 had a payload project that needed a navigation system. So, currently I am in the process of making a flight capable variant of my MEKF on python into C that runs on a teensy 4.1
 and uses GPS and baro sensors for measurement updates.
 
-## Mathematical Background
+## Why I Chose the MEKF Variant
 
-## State Representation
+### Learning Quaternion Kinematics from First Principles
+
+### Why a Four-Component Quaternion Has a Three-Component Attitude Error
+
+## Filter Design
+
+### Reference Frames and the Right-Multiplicative Error Convention
+
+### The 18-Component Error State and the Fixed-Gravity Assumption
+
+## EuRoC Data and Initialization
+
+### Stationary Calibration and Initial Covariance
+
+### How Ground Truth Enters the Initial Attitude Estimate
+
+### IMU and Leica Timestamp Alignment
 
 ## IMU Propagation
 
-## Measurement Correction
+### Position, Velocity, and Quaternion Integration
 
-## Filter Consistency (NIS)
+### Error Dynamics and Discrete Process Noise
 
-## Results
+## Leica Position Updates
 
-## Future Work
+### From IMU Position to Prism Position
+
+### Measurement Jacobian and Kalman Gain
+
+### Error Injection and Covariance Reset
+
+## Results and Consistency Checks
+
+### What Went Wrong in the First Run?
+
+### Predicted Uncertainty vs. Observed Innovations
+
+### Normalized Innovation Squared (NIS)
+
+## Limitations and Next Steps
+
+### Separating Timing Errors from Measurement Noise
+
+### Planned Validation Against EuRoC Ground Truth
 
 ## References
