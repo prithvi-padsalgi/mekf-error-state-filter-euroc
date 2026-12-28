@@ -482,6 +482,13 @@ For a stationary IMU with small tilt errors and no measurement corrections, each
 
 If I underestimate the initial uncertainty in $P_0$, the filter can give too little weight to the first Leica measurements and take longer to correct the initial error.
 
+getting the bias values for the gyro is trivial: the true state equation for angular velocity is wm + wb + wn, if we hold the body still we can presume the true state to be 0 and averaging the readings over a long enough calibration window eliminates noise, thus yielding the bias.
+
+to obtain the variance of the noise we can take the variance of the calibration window and center the mean at 0. To get the change in the bias we would need a relatively long stretch of time (the dataset is only truly still for about ~20 seconds) since it scales by sqr(T) which is much slower than noise.
+
+the noise and bias values for accelerometer is a bit tricky... it would be trivial if the IMU were somehow suspended in free fall and no resistance however since it feels the ground pushing up against it we can never know how the exact share of the error relegated to gravity and physical imperfections of the accelerometer.
+Thus we borrow the values from the manufacturer which give us a spherical distribution of the variance and we directly compare that with the direction of gravity in the local frame and use arc tan to get a distribution of the variance of theta. We do the reverse for yaw where we only apply the uncertainity along This is how we initialize the Covariance matrix for the initial attitude uncertainty.
+
 ### How Ground Truth Enters the Initial Attitude Estimate
 
 ### IMU and Leica Timestamp Alignment
