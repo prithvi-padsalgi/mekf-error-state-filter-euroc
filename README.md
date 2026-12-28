@@ -431,17 +431,6 @@ Using (3) and (4), the same increment in matrix form is
 =I_3+\sin\phi\,[\mathbf{u}]_\times+(1-\cos\phi)[\mathbf{u}]_\times^2.
 ```
 
-So why does the transpose appear in the third line of (207)? The nominal attitude advances by $\Delta R$. To express the same attitude error in the new IMU frame, I have to rotate its coordinates in the opposite direction. Ignoring gyro bias error and noise for this step, I get
-
-```math
-\begin{aligned}
-R_{n+1}&=R_n\Delta R, & q_{n+1}&=q_n\otimes\Delta q,\\
-\delta\boldsymbol{\theta}_{n+1}
-&=\Delta R^\top\delta\boldsymbol{\theta}_n, &
-(F_x)_{\theta\theta}&=\exp(-[\boldsymbol{\omega}_n]_\times\Delta t)=\Delta R^\top.
-\end{aligned}
-```
-
 That's the connection to [my implementation](propogation.py). I convert the incremental quaternion `qL` to `RL` using (3), then put `RL.T` in the $3\times3$ attitude block of `F_x`. For zero angular rate, both increments reduce to the identity.
 
 **Using two gyro samples**
