@@ -4,27 +4,22 @@
 
 ### From Propulsive Landing to State Estimation
 
-My primary motivation for understanding the theory and implementing my own Kalman Filter began summer 2026 when I wanted to eventually develop
-a model rocket capable of propulsively landing itself. Given vast amount of online resources out there.
-however I wanted a deeper understanding of GNC and being swift wouldve worked against me in this situation. Thus, I chose to read a graduate level paper: Quaternion Kinematics for the Error-State Kalman Filter by Joan Solá to learn Kalman Filtering from first principles
-and test it on real-world flight data from ETH EuRoC MAV Dataset.
+In the summer of 2026, I started looking into how I could build a model rocket capable of landing itself propulsively. Given the resources available online, I could've moved fairly quickly, but I wanted to understand the guidance, navigation and control (GNC) theory behind it. I started with navigation by working through Joan Solà's *Quaternion Kinematics for the Error-State Kalman Filter* and testing my implementation on flight data from the EuRoC MAV dataset.
 
 ### Penn State SSPL and the Teensy 4.1 Port
 
-Coincidently, although this project serves to one day be flown on my personal TVC, the Student Space Programs Laboratory (SSPL) organization at Penn State that I was a part of
-had a payload project that needed a navigation system. So, currently I am in the process of making a flight capable variant of my MEKF on python into C that runs on a teensy 4.1
-and uses GPS and baro sensors for measurement updates.
+Coincidentally, a payload project at Penn State's Student Space Programs Laboratory (SSPL), which I was part of, needed a navigation system. I originally had my own thrust vector control (TVC) project in mind, but I'm now porting my Python MEKF to C for the payload. The plan is to run it on a Teensy 4.1 and use GPS and barometer readings for measurement updates.
 
 ## Why I Chose the MEKF Variant
 
-There are various filters I couldve chosen from, however, coming from a place where I had never worked with navigation math before, I wanted to hit a sweet spot: an algorithm that was mathematically rigorous enough to get me the necessary exposure into nonlinear state estimation, while also being doable in within semester without overwhelming myself.
+I'd never worked with the math behind navigation before, so I wanted to hit a sweet spot. I wanted a rigorous introduction to nonlinear state estimation and a filter I could reasonably implement from scratch in a semester.
 
-Ultimately I was facing three choices: the Multiplicative Extended Kalman Filter (MEKF), the Unscented Kalman Filter (UKF), and the Invariant Extended Kalman Filter (InEKF). The UKF uses a set of sample points to estimate how uncertainty changes over time. The InEKF takes a more geometric approach that requires mathematics I had yet to study. However, the MEKF allowed me to explore quaternion mathematics and nonlinear state estimation at a manageable pace. Given these considerations, I felt the MEKF was the best filter for me to learn and implement from scratch within a semester.
+The three filters I looked at were the Multiplicative Extended Kalman Filter (MEKF), the Unscented Kalman Filter (UKF), and the Invariant Extended Kalman Filter (InEKF). The UKF propagates a set of sample points to estimate how the mean and covariance change. The InEKF defines the error using symmetries of the system, which involved math I had yet to study. I settled on the MEKF because I could work through the quaternion kinematics and see how they fit into the filter, from prediction to correction.
 
 ### Learning Quaternion Kinematics from First Principles
-My educational background at this point consisted of undergraduate differential equations, vector calculus, linear algebra, as well as physics. Initially the first couple pages were difficult to comprehend however the rate at which I gathered each line from the paper increased as I became familiar with the advanced notation over time. For example, it took me a month to decipher the first section of the paper and merely two week to decipher the second and third sections. 
+At this point I'd taken undergraduate differential equations, vector calculus, linear algebra and physics. It took me a month to decipher the first section of the paper. Once I got used to the notation, I worked through the second and third sections in just two weeks.
 
-I felt this was worth sharing as it is a strong indicator of my brain becoming more dynamic and familiar with GNC. I will inevitably carry this momentum into my readings of how guidance and control work with thrust vector control.
+I felt that was worth sharing because of how much time I spent on those first few pages. I'm hoping that familiarity with rotation math carries over as I start reading about guidance and control for my TVC project.
 
 ### Handwritten Derivations
 
@@ -34,12 +29,12 @@ I collected the derivations I used while building the filter in two sets of work
 - [Statistics and uncertainty propagation](docs/Statistics.pdf) (8 pages) — IMU noise, covariance, and the NIS and NEES consistency checks.
 - [Complete handwritten notebook](docs/Complete-Notebook.pdf) (68 pages, 44 MB) — the original scan with all derivations, worked examples, and study notes.
 
-### Why a Four-Component Quaternion Has a Three-Component Attitude Error From First Principles
+### Why a Four-Component Quaternion Has a Three-Component Attitude Error
 **My insights**
 
-There are too many to list in the following sections, so I will only discuss the key insights that pertain to the MEKF.
+I'll focus on the parts of the derivation that I ended up using in my MEKF.
 
-**What is a quaternion? What motivated Hamilton to create them?**
+**What is a quaternion? What problem was Hamilton trying to solve?**
 
 Complex numbers already existed before Hamilton developed quaternion algebra. Multiplication by a unit complex number describes a rotation in two dimensions. Hamilton wanted to extend complex arithmetic to three dimensions.
 
@@ -133,7 +128,7 @@ Here we introduce the right Jacobian of $SO(3)$, denoted by $J_r$. For a small c
 \mathrm{Exp}\left(J_r(\boldsymbol{\theta})\,\delta\boldsymbol{\theta}\right)
 ```
 
-But first, let us analyze quaternion composition closely. At first glance, the algebra looks tedious.
+To see why order matters, I'll start with the full quaternion product.
 
 ```math
 (a + bi + cj + dk) \otimes (e + fi + gj + hk)
@@ -218,7 +213,7 @@ Using these core principles and expressions, we can construct the MEKF.
 
 ## Filter Design
 
-Once the underlying principles of quaternions and their matrix analogs are known, the MEKF itself becomes a trivial application of these concepts.
+Now that I can describe the same rotation with a quaternion or a matrix, I can use both to explain how I propagate and correct the attitude estimate.
 
 ### Reference Frames and the Right-Multiplicative Error Convention
 
@@ -256,7 +251,7 @@ That's position, velocity, attitude, accelerometer bias, gyro bias and gravity. 
 
 **How does an error in one of these quantities affect the others?**
 
-For example, say the drone is sitting on my desk and my initial tilt estimate is off by just one degree. When I rotate the accelerometer reading into the global frame and add gravity, I'm left with roughly $9.81\sin(1^\circ) \approx 0.17\ \mathrm{m/s^2}$ of horizontal acceleration. I've already introduced a velocity error without the drone ever leaving my desk.
+For example, say the drone is sitting on my desk and my initial tilt estimate is off by just one degree. When I rotate the accelerometer reading into the global frame and add gravity, I'm left with roughly $9.81\sin(1^\circ) \approx 0.17\ \mathrm{m/s^2}$ of horizontal acceleration. As soon as I integrate that acceleration, my estimated velocity starts drifting even though the drone hasn't moved.
 
 Writing out how all six errors change with time gives me, to first order,
 
@@ -519,7 +514,7 @@ The step I was missing was taking the variance of both sides.
 \sigma_{\mathrm{tilt}}\approx\frac{\sigma_\epsilon}{g}.
 ```
 
-Zero on the graph means I estimated the tilt correctly. The drone could be tilted 30° and still have zero tilt error. I center the distribution at zero because I assume either sign of the error is equally likely before calibration. A fixed bias can still push the estimate to one side throughout a particular run.
+Zero on the graph means I estimated the tilt correctly. The drone could be tilted 30° and still have zero tilt error. I center the distribution at zero because I model the signed error as symmetric about zero. A fixed bias can still push the estimate to one side throughout a particular run.
 
 In [propogation.py](propogation.py), I assume the same bias repeatability on each axis (0.020 g) and add the variance from bias random walk over the calibration window. This gives me the diagonal entries of `S_tilt`.
 
@@ -549,7 +544,7 @@ M\,\delta\boldsymbol{\theta}
 
 If the IMU's third axis is vertical, $M=\mathrm{diag}(1,1,0)$. If I mount it at an angle, the same formula still picks out the plane perpendicular to the measured vertical.
 
-I apply that projection to `S_tilt` and assign yaw a separate standard deviation of 1°. That's an assumption I make about my initial heading. The accelerometer can't give me that number.
+I apply that projection to `S_tilt` and assign yaw a separate standard deviation of 1°. I use a EuRoC ground-truth attitude sample to align my initial heading. The 1° is my assumption about the remaining heading uncertainty. The accelerometer can't give me that number.
 
 ```math
 P_{\theta\theta}
@@ -563,9 +558,9 @@ This is `var_δθ`, the $3\times3$ attitude block of my initial covariance matri
 
 The Leica tracks a prism mounted on the drone. I wanted to use those position measurements to correct the drift from integrating the IMU readings. The first issue I ran into was figuring out when to make that correction.
 
-I get an IMU reading roughly every 5 ms. In this recording the median time between Leica readings is 51 ms, but some readings are over 100 ms apart. If I simply took every tenth IMU reading and paired it with the next Leica reading, I'd gradually end up comparing positions at different times.
+My IMU samples are roughly 5 ms apart. The median gap between Leica readings is 51 ms, and some gaps exceed 100 ms. If I simply took every tenth IMU reading and paired it with the next Leica reading, I'd gradually end up comparing positions at different times.
 
-One of my earlier attempts at working with the two datasets is in [yaw_correction.py](yaw_correction.py). I differentiated the Leica positions to get velocity, then differentiated again to get acceleration. I wanted to see when the drone was accelerating horizontally. In hindsight, I should've first asked what taking two derivatives would do to the noise.
+One of my earlier attempts at working with the two datasets is in [yaw_correction.py](yaw_correction.py). I differentiated the Leica positions to get velocity, then differentiated again to get acceleration. I wanted to see when the drone was accelerating horizontally. What I underestimated was how much taking two derivatives would amplify the noise.
 
 For equally spaced readings, the simplest example is
 
@@ -577,7 +572,7 @@ Say the middle reading is off by just 1 mm and the other two are exact. With 50 
 
 I ended up keeping the Leica measurements as positions. In [propogation.py](propogation.py), I use the first IMU timestamp as my time origin, convert nanoseconds to seconds, subtract a fixed 135 ms from the Leica timestamps and discard negative times. I treat that offset as an assumption. I still need to verify it independently.
 
-I use the same 22–31 s stationary window for both sensors. The drone's velocity is zero during this window, but its position certainly isn't. I use the mean of the 155 Leica readings to initialize position and their sample variances to build the diagonal measurement covariance $V$.
+I use the same 22–31 s stationary window for both sensors. I assume the drone is at rest during this window. That gives me zero velocity, but I still need its position in the global frame. I use the mean of the 155 Leica readings to initialize position and their sample variances to build the diagonal measurement covariance $V$.
 
 The standard deviations along the three axes came out to 0.408, 0.159 and 0.090 mm. Those numbers tell me how tightly the readings cluster while the prism is stationary. How well they describe the measurement error in flight is a separate question.
 
@@ -585,7 +580,7 @@ After calibration, I check which Leica timestamps fall between consecutive IMU t
 
 ### From IMU Position to Prism Position
 
-Suppose I hold the IMU fixed and rotate the drone about it. The IMU hasn't translated, but the prism has moved. If I subtract my estimated IMU position directly from the Leica reading, the filter will try to correct a position error that may never have existed.
+Suppose I hold the IMU fixed and rotate the drone about it. The IMU hasn't translated, but the prism has moved. If I compare the Leica reading directly to my estimated IMU position, the filter can mistake that offset for a position error.
 
 The [Leica calibration file](leica0/sensor.yaml) gives me the vector from the IMU to the prism in body coordinates. Its length is about 14.3 cm.
 
@@ -600,7 +595,7 @@ h(\mathbf x)=\mathbf p+R\mathbf r,
 \qquad \mathbf p_0=\bar{\mathbf z}_{\mathrm{Leica}}-R_0\mathbf r.
 ```
 
-I use the measured prism position minus the predicted prism position as my innovation. The distinction that matters here is that I have a noisy measurement of the prism. I don't know its true position.
+I use the measured prism position minus the predicted prism position as my innovation. The Leica reading itself includes measurement noise.
 
 ```math
 \mathbf z=h(\mathbf x_{\mathrm{true}})+\boldsymbol{\nu},
@@ -658,7 +653,7 @@ S = H @ P @ H.T + V
 K = np.linalg.solve(S.T, (P @ H.T).T).T
 ```
 
-This avoids computing a separate inverse and the extra matrix multiplication. I checked both calculations at each of the 2,572 updates in this recording. The largest relative difference between the gains was about $3\times10^{-16}$ in the Frobenius norm. I'd use the solve going forward, but that comparison gave me no reason to blame the inverse for my high NIS.
+This solves for the gain without forming the inverse explicitly. I checked both calculations at each of the 2,572 updates in this recording. The largest relative difference between the gains was about $3\times10^{-16}$ in the Frobenius norm. I'd use the solve going forward, but that comparison gave me no reason to blame the inverse for my high NIS.
 
 ### Error Injection and Covariance Reset
 
@@ -674,7 +669,7 @@ The small angle here is the correction at a single Leica update. I checked its m
 
 **What exactly am I resetting?**
 
-The little plus sign on $\delta q^+$ in Solà's equation (235) was worth stopping over. I just corrected my estimate of the drone's attitude. The drone itself hasn't rotated in the process. I should be able to write the same true attitude using either estimate.
+I had to stop for a moment at the little plus sign on $\delta q^+$ in Solà's equation (235). I just corrected my estimate of the drone's attitude. The drone itself hasn't rotated in the process. I should be able to write the same true attitude using either estimate.
 
 ```math
 q_{\mathrm{true}}=q\otimes\delta q=q^+\otimes\delta q^+.
@@ -710,7 +705,7 @@ G_\theta=\frac{\partial\delta\boldsymbol{\theta}^+}{\partial\delta\boldsymbol{\t
 \qquad G=\mathrm{diag}(I_6,G_\theta,I_9).
 ```
 
-For the additive states, subtracting a fixed correction leaves a derivative of one. That's why only the attitude block differs from the identity in `G_Jacobian`.
+For each additive state, the derivative of the error after subtracting a fixed correction is the identity matrix. That's why only the attitude block differs from the identity in `G_Jacobian`.
 
 I combined two operations in one line in [propogation.py](propogation.py). Written separately, the Joseph update gives the uncertainty after using the Leica reading, and the reset expresses that uncertainty relative to the corrected attitude.
 
