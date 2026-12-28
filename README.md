@@ -561,27 +561,165 @@ This is `var_δθ`, the $3\times3$ attitude block of my initial covariance matri
 
 ### IMU and Leica Timestamp Alignment
 
-Leica0 is a dataset reports the positions of a crystal placed on the drone and it is how I inject my truth.
-The issue is that the frequency of the leica readings are slower and have less predictable timings than the IMU readings which I struggled with while implementing the code.
-To deal with this issue, I experimented with a solution on yaw_correction.py where I would take the derivative of the readings with respect to time to obtain the acceleration and use that to remove the discontinuities in my system. This was a very bad idea, primarily because each packet from leica comes with some noise, and with each succesive derivative the normalization step ( / dt^2 ) blows up the noise and obscures the data.
+The Leica tracks a prism mounted on the drone. I wanted to use those position measurements to correct the drift from integrating the IMU readings. The first issue I ran into was figuring out when to make that correction.
 
-Thus instead I simply took all the readings that were made after the IMU turned on, aligned it with my calibration window which I defined as when the true state was definitely 0, and defined noise of leica as a diagonal matrix of the variances of the calibration window.
+I get an IMU reading roughly every 5 ms. In this recording the median time between Leica readings is 51 ms, but some readings are over 100 ms apart. If I simply took every tenth IMU reading and paired it with the next Leica reading, I'd gradually end up comparing positions at different times.
+
+One of my earlier attempts at working with the two datasets is in [yaw_correction.py](yaw_correction.py). I differentiated the Leica positions to get velocity, then differentiated again to get acceleration. I wanted to see when the drone was accelerating horizontally. In hindsight, I should've first asked what taking two derivatives would do to the noise.
+
+For equally spaced readings, the simplest example is
+
+```math
+a_k\approx\frac{p_{k+1}-2p_k+p_{k-1}}{\Delta t^2}.
+```
+
+Say the middle reading is off by just 1 mm and the other two are exact. With 50 ms between readings, that one error contributes $2(0.001)/(0.05)^2=0.8$ m/s² of apparent acceleration. My script accounts for unequal time intervals, but I'm still dividing noisy differences by small numbers twice.
+
+I ended up keeping the Leica measurements as positions. In [propogation.py](propogation.py), I use the first IMU timestamp as my time origin, convert nanoseconds to seconds, subtract a fixed 135 ms from the Leica timestamps and discard negative times. I treat that offset as an assumption. I still need to verify it independently.
+
+I use the same 22–31 s stationary window for both sensors. The drone's velocity is zero during this window, but its position certainly isn't. I use the mean of the 155 Leica readings to initialize position and their sample variances to build the diagonal measurement covariance $V$.
+
+The standard deviations along the three axes came out to 0.408, 0.159 and 0.090 mm. Those numbers tell me how tightly the readings cluster while the prism is stationary. How well they describe the measurement error in flight is a separate question.
+
+After calibration, I check which Leica timestamps fall between consecutive IMU timestamps. I apply the position update in that interval without interpolating the state to the exact measurement time.
 
 ### From IMU Position to Prism Position
 
-y = h(x_true) - leica_reading
+Suppose I hold the IMU fixed and rotate the drone about it. The IMU hasn't translated, but the prism has moved. If I subtract my estimated IMU position directly from the Leica reading, the filter will try to correct a position error that may never have existed.
 
-however, it would be a mistake naming h(x_true) as simply the IMU reading since the IMU and the leica crystal are not in the same position,
-thus we need our jacobian to compensate: 
+The [Leica calibration file](leica0/sensor.yaml) gives me the vector from the IMU to the prism in body coordinates. Its length is about 14.3 cm.
 
-put the derivations below
+```math
+\mathbf r=\begin{bmatrix}0.0748903\\-0.0184772\\-0.120209\end{bmatrix}\ \mathrm{m}.
+```
+
+I rotate that offset into the global frame and add it to the IMU position. At initialization I do the reverse.
+
+```math
+h(\mathbf x)=\mathbf p+R\mathbf r,
+\qquad \mathbf p_0=\bar{\mathbf z}_{\mathrm{Leica}}-R_0\mathbf r.
+```
+
+I use the measured prism position minus the predicted prism position as my innovation. The distinction that matters here is that I have a noisy measurement of the prism. I don't know its true position.
+
+```math
+\mathbf z=h(\mathbf x_{\mathrm{true}})+\boldsymbol{\nu},
+\qquad \mathbf y=\mathbf z-(\mathbf p+R\mathbf r).
+```
 
 ### Measurement Jacobian and Kalman Gain
-put the derivations below and explain why s_inv is a bad idea and what I learned
-also talk about the derivtino of G and why delta q+ is a minor but important thing I wanted to meditiate on
+
+How much of that difference came from an error in position and how much came from an error in attitude?
+
+Using the right-multiplicative convention from earlier, I can expand the true prism position about my estimate.
+
+```math
+\begin{aligned}
+h(\mathbf x_{\mathrm{true}})
+&=\mathbf p+\delta\mathbf p+R\,\mathrm{Exp}(\delta\boldsymbol{\theta})\mathbf r \\
+&\approx\mathbf p+\delta\mathbf p+R(I_3+[\delta\boldsymbol{\theta}]_\times)\mathbf r.
+\end{aligned}
+```
+
+Subtracting the predicted position cancels the two terms I already know. Reversing the order of the cross product gives me the minus sign in my Jacobian.
+
+```math
+\begin{aligned}
+\mathbf y &\approx \delta\mathbf p+R(\delta\boldsymbol{\theta}\times\mathbf r)+\boldsymbol{\nu} \\
+&=\delta\mathbf p-R[\mathbf r]_\times\delta\boldsymbol{\theta}+\boldsymbol{\nu}.
+\end{aligned}
+```
+
+Reading off the coefficients in the same order as my 18-component error state gives
+
+```math
+H=\begin{bmatrix}I_3 & 0 & -R[\mathbf r]_\times & 0 & 0 & 0\end{bmatrix}.
+```
+
+If I put the prism directly on the IMU, $\mathbf r=0$ and the attitude block disappears. That was a useful way to check what this term actually does.
+
+Assuming the measurement noise is independent of the prior error, the covariance of the innovation is $S=HPH^\top+V$. The cross-covariance between the state error and the innovation is $PH^\top$. To see where the gain comes from, I write the error left after a linear correction as $\mathbf e=\delta\mathbf x-K\mathbf y$. The least-squares choice of $K$ makes that remaining error uncorrelated with the innovation.
+
+```math
+\begin{aligned}
+0&=\mathrm{Cov}(\mathbf e,\mathbf y)=PH^\top-KS,\\
+K&=PH^\top S^{-1},\qquad \widehat{\delta\mathbf x}=K\mathbf y.
+\end{aligned}
+```
+
+This also answers a question I had about the zeros in $H$. How can a position reading correct my velocity? Propagating $P$ builds up correlations between position and velocity. Those enter the velocity rows of $K$ through the product $PH^\top$.
+
+**Why did I calculate `S_inv`?**
+
+I followed the equation literally. My code forms the inverse of $S$ and multiplies by it. But one line earlier I already had $KS=PH^\top$. Transposing both sides gives a linear system I can solve directly.
+
+```python
+S = H @ P @ H.T + V
+K = np.linalg.solve(S.T, (P @ H.T).T).T
+```
+
+This avoids computing a separate inverse and the extra matrix multiplication. I checked both calculations at each of the 2,572 updates in this recording. The largest relative difference between the gains was about $3\times10^{-16}$ in the Frobenius norm. I'd use the solve going forward, but that comparison gave me no reason to blame the inverse for my high NIS.
 
 ### Error Injection and Covariance Reset
-put the derivations below and talk about why I assumed it was a small angle perturbation
+
+Once I have the estimated error, I add the position, velocity and bias corrections to their respective estimates. I keep gravity fixed. For attitude, I use the small-angle quaternion from (2), multiply on the right and normalize.
+
+```math
+\widehat{\delta q}\approx
+\begin{bmatrix}1\\ \tfrac12\widehat{\delta\boldsymbol{\theta}}\end{bmatrix},
+\qquad q^+=q\otimes\widehat{\delta q}.
+```
+
+The small angle here is the correction at a single Leica update. I checked its magnitude over this run. The median was about 0.056° and the largest was 4.55°. That gives me some justification for the approximation on this recording, although a small correction alone can't tell me how close I am to the true attitude.
+
+**What exactly am I resetting?**
+
+The little plus sign on $\delta q^+$ in Solà's equation (235) was worth stopping over. I just corrected my estimate of the drone's attitude. The drone itself hasn't rotated in the process. I should be able to write the same true attitude using either estimate.
+
+```math
+q_{\mathrm{true}}=q\otimes\delta q=q^+\otimes\delta q^+.
+```
+
+Here $q^+$ is my updated estimate and $\delta q^+$ is the rotation still required to get from that estimate to the true attitude. Substituting the injection equation and cancelling the old nominal quaternion gives
+
+```math
+\delta q^+=(q^+)^*\otimes q\otimes\delta q
+=\widehat{\delta q}^{\,*}\otimes\delta q.
+```
+
+If my correction were exact, the last product would give the identity quaternion. In practice I can reset my **estimated** error to zero because I've applied the correction. I still have uncertainty about the error that remains.
+
+To get the reset Jacobian $G$, I expand the vector part of that last Hamilton product. Taking the conjugate reverses the sign of the correction's vector part. Keeping the cross product gives
+
+```math
+\begin{aligned}
+\tfrac12\delta\boldsymbol{\theta}^+
+&\approx \tfrac12\delta\boldsymbol{\theta}-\tfrac12\widehat{\delta\boldsymbol{\theta}}
+-\tfrac14\widehat{\delta\boldsymbol{\theta}}\times\delta\boldsymbol{\theta},\\
+\delta\boldsymbol{\theta}^+
+&\approx -\widehat{\delta\boldsymbol{\theta}}
++\left(I_3-\tfrac12[\widehat{\delta\boldsymbol{\theta}}]_\times\right)\delta\boldsymbol{\theta}.
+\end{aligned}
+```
+
+Why keep a product of two small angles? I'm about to differentiate with respect to the old error, holding the correction fixed. That product leaves a term that's first order in the correction.
+
+```math
+G_\theta=\frac{\partial\delta\boldsymbol{\theta}^+}{\partial\delta\boldsymbol{\theta}}
+\approx I_3-\tfrac12[\widehat{\delta\boldsymbol{\theta}}]_\times,
+\qquad G=\mathrm{diag}(I_6,G_\theta,I_9).
+```
+
+For the additive states, subtracting a fixed correction leaves a derivative of one. That's why only the attitude block differs from the identity in `G_Jacobian`.
+
+I combined two operations in one line in [propogation.py](propogation.py). Written separately, the Joseph update gives the uncertainty after using the Leica reading, and the reset expresses that uncertainty relative to the corrected attitude.
+
+```math
+\begin{aligned}
+P_{\mathrm{Joseph}}&=(I_{18}-KH)P(I_{18}-KH)^\top+KVK^\top,\\
+P^+&=G P_{\mathrm{Joseph}}G^\top.
+\end{aligned}
+```
 
 ## Results and Consistency Checks
 
