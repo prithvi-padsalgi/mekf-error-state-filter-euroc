@@ -280,7 +280,7 @@ R=R_{GL},\qquad R_{\mathrm{true}}=R\,\mathrm{Exp}(\delta\boldsymbol\theta),\qqua
 \boldsymbol\omega=\boldsymbol\omega_m-\boldsymbol\omega_b.
 ```
 
-In the order defined above for $\delta\mathbf x$, each $3\times3$ block of $A$ is the derivative of the $i$th error rate with respect to the $j$th error.
+I use the same order for the rows and columns of $A$ as I did for $\delta\mathbf x$. Each row of blocks gives the rate of change of one error. Each column identifies the error I'm differentiating with respect to.
 
 ```math
 A_{ij}=\left.\frac{\partial f_i}{\partial(\delta\mathbf x)_j}\right|_0,\qquad
@@ -297,23 +297,45 @@ A=
 
 **The state transition matrix**
 
-For the homogeneous system, holding $A$ constant over $\Delta t$ gives
+$A$ tells me how fast the errors are changing. To find the errors at the next IMU reading, I integrate over $\Delta t$. If I hold $A$ constant and leave out the noise, I get
 
 ```math
 \delta\mathbf x_{n+1}=F_x\,\delta\mathbf x_n,\qquad
 F_x=e^{A\Delta t}=I_{18}+A\Delta t+\frac{A^2\Delta t^2}{2!}+\cdots.
 ```
 
-The attitude block is skew-symmetric, whereas the full Jacobian satisfies $A^\top\ne -A$. Applying Rodrigues' formula (4) to the attitude block gives
+The exponential applies to the whole matrix. To get $A^2$, I multiply $A$ by itself using matrix multiplication.
+
+If I keep just the first two terms, I multiply every block of $A$ by $\Delta t$ and add the $3\times3$ identity to each diagonal block. Everything off the diagonal stays as it was in $A\Delta t$.
 
 ```math
-\Delta R=\exp([\boldsymbol\omega]_\times\Delta t),\qquad
-(F_x)_{\theta\theta}=\exp(-[\boldsymbol\omega]_\times\Delta t)=\Delta R^\top.
+F_x\approx I_{18}+A\Delta t=
+\begin{bmatrix}
+I_3 & I_3\Delta t & 0 & 0 & 0 & 0 \\
+0 & I_3 & -R[\mathbf a]_\times\Delta t & -R\Delta t & 0 & I_3\Delta t \\
+0 & 0 & I_3-[\boldsymbol\omega]_\times\Delta t & 0 & -I_3\Delta t & 0 \\
+0 & 0 & 0 & I_3 & 0 & 0 \\
+0 & 0 & 0 & 0 & I_3 & 0 \\
+0 & 0 & 0 & 0 & 0 & I_3
+\end{bmatrix}.
 ```
+
+I'll keep the full exponential for the third diagonal block. Since all the blocks below the diagonal of $A$ are zero, the third diagonal block of $A^k$ is simply the third diagonal block of $A$ raised to the power $k$. So the terms I left out of that block are easy to write down.
+
+```math
+\begin{aligned}
+(F_x)_{\theta\theta}
+&=I_3-[\boldsymbol\omega]_\times\Delta t
++\frac{[\boldsymbol\omega]_\times^2\Delta t^2}{2!}-\cdots\\
+&=\exp(-[\boldsymbol\omega]_\times\Delta t)=\Delta R^\top.
+\end{aligned}
+```
+
+Here $\Delta R=\exp([\boldsymbol\omega]_\times\Delta t)$ is the rotation from Rodrigues' formula (4). The transpose appears because changing the sign of the angle gives the inverse rotation.
 
 **The kinematic equations**
 
-Following Solà's equations (207a–f), I'll keep that rotation, use first-order time steps for the other couplings and add the noise accumulated over the interval. All the errors on the right are evaluated at the start of the step.
+In Solà's equations (207a–f), I replace the third diagonal block above with $\Delta R^\top$ and leave the other blocks unchanged. I then add the noise accumulated over the interval. The errors on the right are evaluated at the start of the step.
 
 ```math
 \begin{aligned}
