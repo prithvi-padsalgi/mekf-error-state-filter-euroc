@@ -470,6 +470,16 @@ Now that we know how to propagate uncertainty using the covariance matrix and Ja
 
 Even with the IMU sitting still, a small initial tilt error projects part of gravity onto the horizontal plane. Without measurement corrections, the resulting position error grows quadratically with time. An uncompensated gyro bias that causes tilt to accumulate can make the position error grow cubically. As long as the tilt stays small, doubling the time between corrections means roughly four times the drift from an initial tilt error and eight times the drift from that gyro bias.
 
+For a stationary IMU with small tilt errors and no measurement corrections, each error source acting alone gives the following position drift.
+
+| Initial error | Position error growth | Factor when elapsed time doubles |
+|---|---|---:|
+| Position | Constant, O(1) | 1× |
+| Velocity | Linear, O(t) | 2× |
+| Constant accelerometer bias | Quadratic, O(t²) | 4× |
+| Roll or pitch error | Quadratic, O(t²) | 4× |
+| Constant gyroscope bias affecting tilt | Cubic, O(t³) | 8× |
+
 If I underestimate the initial uncertainty in $P_0$, the filter can give too little weight to the first Leica measurements and take longer to correct the initial error.
 
 ### How Ground Truth Enters the Initial Attitude Estimate
