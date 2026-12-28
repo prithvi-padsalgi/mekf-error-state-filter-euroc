@@ -118,19 +118,19 @@ q_z &= u_z\sin(\phi/2)
 
 **A note on composition**
 
-Quaternion multiplication is generally noncommutative. For rotations, I use $\operatorname{Exp}(\boldsymbol{\theta})$ to denote the rotation matrix associated with a rotation vector $\boldsymbol{\theta}$. In general,
+Quaternion multiplication is generally noncommutative. For rotations, I use $\mathrm{Exp}(\boldsymbol{\theta})$ to denote the rotation matrix associated with a rotation vector $\boldsymbol{\theta}$. In general,
 
 ```math
-\operatorname{Exp}(\boldsymbol{\theta}_1 + \boldsymbol{\theta}_2)
-\ne \operatorname{Exp}(\boldsymbol{\theta}_1)\operatorname{Exp}(\boldsymbol{\theta}_2).
+\mathrm{Exp}(\boldsymbol{\theta}_1 + \boldsymbol{\theta}_2)
+\ne \mathrm{Exp}(\boldsymbol{\theta}_1)\mathrm{Exp}(\boldsymbol{\theta}_2).
 ```
 
 Here we introduce the right Jacobian of $SO(3)$, denoted by $J_r$. For a small change $\delta\boldsymbol{\theta}$, the following approximation holds to first order.
 
 ```math
-\operatorname{Exp}(\boldsymbol{\theta}+\delta\boldsymbol{\theta})
-\approx \operatorname{Exp}(\boldsymbol{\theta})
-\operatorname{Exp}\left(J_r(\boldsymbol{\theta})\,\delta\boldsymbol{\theta}\right)
+\mathrm{Exp}(\boldsymbol{\theta}+\delta\boldsymbol{\theta})
+\approx \mathrm{Exp}(\boldsymbol{\theta})
+\mathrm{Exp}\left(J_r(\boldsymbol{\theta})\,\delta\boldsymbol{\theta}\right)
 ```
 
 But first, let us analyze quaternion composition closely. At first glance, the algebra looks tedious.
@@ -167,19 +167,18 @@ We also introduce the skew operator.
 = -\mathbf{v}_2 \times \mathbf{v}_1
 ```
 
-**Quaternions as 3D rotations**
+**(1) Quaternions as 3D rotations**
 
 Represent $\mathbf{x}$ as a pure quaternion with zero scalar part. For a unit quaternion $q$, its conjugate $q^*$ is also its inverse.
 
 ```math
 \begin{bmatrix}0\\\mathbf{x}'\end{bmatrix}
 = q \otimes \begin{bmatrix}0\\\mathbf{x}\end{bmatrix} \otimes q^*
-\tag{1}
 ```
 
 The two multiplications together rotate the component perpendicular to the axis through $\phi$, twice the half-angle in $q$.
 
-**Small-angle approximation**
+**(2) Small-angle approximation**
 
 For $\delta\boldsymbol{\theta}=\phi\mathbf{u}$ with $|\phi|\ll 1$ radian, we keep the first-order terms of sine and cosine.
 
@@ -190,12 +189,11 @@ For $\delta\boldsymbol{\theta}=\phi\mathbf{u}$ with $|\phi|\ll 1$ radian, we kee
 \frac{1}{2}\delta\boldsymbol{\theta}
 \end{bmatrix}
 + O\left(\lVert\delta\boldsymbol{\theta}\rVert^2\right)
-\tag{2}
 ```
 
 This is where the three-component attitude error enters my filter. I apply the correction on the right as $q^+ = q \otimes \delta q$ and normalize the result.
 
-**Rodrigues' formula in quaternion form**
+**(3) Rodrigues' formula in quaternion form**
 
 The full derivation is in my notes. For simplicity, I will just state the formula.
 
@@ -203,7 +201,6 @@ The full derivation is in my notes. For simplicity, I will just state the formul
 R = (q_w^2 - \mathbf{q}_v^\top\mathbf{q}_v)I_3
 + 2q_w[\mathbf{q}_v]_\times
 + 2\mathbf{q}_v\mathbf{q}_v^\top
-\tag{3}
 ```
 
 Here $\mathbf{x}' = R\mathbf{x}$ is the matrix equivalent of (1).
