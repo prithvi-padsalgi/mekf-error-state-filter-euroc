@@ -34,7 +34,90 @@ I collected the derivations I used while building the filter in two sets of work
 - [Statistics and uncertainty propagation](docs/Statistics.pdf) (8 pages) — IMU noise, covariance, and the NIS and NEES consistency checks.
 - [Complete handwritten notebook](docs/Complete-Notebook.pdf) (68 pages, 44 MB) — the original scan with all derivations, worked examples, and study notes.
 
-### Why a Four-Component Quaternion Has a Three-Component Attitude Error
+### Why a Four-Component Quaternion Has a Three-Component Attitude Error From First Principles
+My insights:
+(There are too many to list in the following sections so I will only discuss the key insights that pertain to the MEKF)
+
+- What is a quaternion? What was the motivation for Hamilton to create them?
+Complex numbers had already existed before Hamilton exacted quaternion algebra but the issue was that there wasn't a generalized system for three dimensional rotations.
+
+He spent years with a system of triples:
+q = a + bi + cj ; analogous to z = a + bi
+
+however, there was a glaring issue.
+i^2 = -1 and j^2 = -1 but what was ij? what was ji?
+
+Thus Hamilton's big breakthrough was the introduction of a fourth component (k) at the cost of commutativity, 
+
+i^2 = j^2 = k^2 = ijk = -1 (Hamiltonian) -- right handed, local -> global
+
+** it is also worth recognizing the JPL form as well
+
+i^2 = j^2 = k^2 = ijk = 1 (JPL) -- left handed, global -> local
+
+now there was a definition for ij and ji, k and -k respectively! (reverse for JPL)
+
+______________________________________________________________________________________________________________________________________________________
+
+The Cayley–Dickson construction:
+A = a + bi
+C = c + di
+Q = A + Cj = (a + bi) + (c + di)j = a + bi + cj + dk, with k = ij
+
+which becomes:
+
+q = q_w + q_xi + q_yj + q_zk ... the quaternion!
+
+the 4-vector becomes:
+q = [q_w, q_x, q_y, q_z]
+
+At first this appears counterintuitive, how do 4-vectors describe 3D rotations?
+When working with rotations we only deal with the unit case: ||q|| = +1 -- SO(4)
+
+exp(u) = 
+
+q_w = cos(phi/2) } scalar
+q_x = 1/2 * u_x * sin(phi/2)   }
+q_y = 1/2 * u_y * sin(phi/2)   } vectors
+q_z = 1/2 * u_z * = sin(phi/2) }
+unitary = u_x i + u_y j + u_z k (a unit vector that describes the axis of rotation, the tangent manifold)
+
+*NOTE:
+quaternion compositions are non-commutable:
+exp(u1 + u2) != exp(u1) * exp(u2)
+
+we introduce the Right Jacobian of SO(3): Jr
+exp(u1 + u2) = exp(u1) * exp(Jr * u2)
+
+but first, let us analyze quaternion compositions closely:
+at first they extremely look tedious as algebraic expressions:
+(a + bi + cj + dk) * (e + fi + gj + hk)
+
+however we can use matrices to simplify much of the computation:
+
+q ⊗ p = 
+
+[ q_w * p_w   -q_v · p_v ] -- scalar part
+[ q_w * p_v    q_v × p_v ] -- 3-vector part (we can see the the source of anti-commutivity stems from the cross product)
+
+this form makes it easy to represent quaternion compositions as simple matrix multiplication operations.
+we introduce left and right matrix variants where [q]L p = -[q]R p = q ⊗ p = -p ⊗ q
+we also introduce a skew-operator to help with this where: [v1]x v2 = -[v2]x v1 = v1 x v2 = -v2 x v1
+
+quaternions as 3d rotations:
+(1) q ⊗ x ⊗ p = x' (note this is why we use 1/2, because a quaternion rotation needs 2 operations)
+
+small angle approximations:
+(2) q{ϕ * u} where ϕ << 1 = [    1    ] + O(||ϕ||^2) (first order terms of small angle sine and cosine, we usually ignore higher order terms)
+                            [ 1/2 * ϕ ]
+
+Rodrigues matrix (quaternion -> matrix form)
+the full derivation is in my notes however for the sake of simplicity and clutter I will simply state the formula:
+(3) R = (q_w^2 + q_vᵀq_v)I + 2q_w * [q_v]x + 2q_v * q_vᵀ
+
+where R is the matrix analog to (1)
+
+using these core principles and expressions we can construct the MEKF
 
 ## Filter Design
 
