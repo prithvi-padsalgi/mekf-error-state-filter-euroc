@@ -263,7 +263,8 @@ where F_i is built from the kinematic equations.
 Time Integration of Rotation Rates:
 essentially we aim to propagate q_n+1 and R_n+1, reasoned from first principles:
 
-from (3) we can deduce:
+from (2) we know the small angle approximation of a rotation quaternion:
+however
 
 ### Stationary Calibration and Initial Covariance
 
