@@ -363,7 +363,36 @@ I_3 & I_3\Delta t & 0 & 0 & 0 & 0 \\
 \in\mathbb R^{18\times18}.
 ```
 
-Notice the transpose in the third line. I expressed the attitude error in the IMU frame, and that frame has rotated underneath me. Even if the error stays the same in space, its coordinates have to change.
+**Where I use the right Jacobian**
+
+In [my code](propogation.py), I use the average of the two bias-corrected gyro readings to evaluate the right Jacobian. I'll call the rotation vector I get from that average $`\boldsymbol{\theta}_1`$ and the small change due to gyro bias error and noise $`\boldsymbol{\theta}_2`$.
+
+```math
+\boldsymbol{\theta}_1=\frac{\boldsymbol{\omega}_n+\boldsymbol{\omega}_{n+1}}{2}\Delta t,
+\qquad
+\boldsymbol{\theta}_2=-\delta\boldsymbol{\omega}_b\Delta t+\boldsymbol{\theta}_i.
+```
+
+Both terms enter the same rotation vector. To write the change as a separate rotation on the right, I use the composition rule from earlier. To first order in $`\boldsymbol{\theta}_2`$,
+
+```math
+\mathrm{Exp}(\boldsymbol{\theta}_1+\boldsymbol{\theta}_2)
+\approx
+\mathrm{Exp}(\boldsymbol{\theta}_1)\,
+\mathrm{Exp}\!\left(J_r(\boldsymbol{\theta}_1)\boldsymbol{\theta}_2\right).
+```
+
+The second exponential gives me the small rotation to apply after the nominal rotation. Substituting for $`\boldsymbol{\theta}_2`$ and writing $`J_r=J_r(\boldsymbol{\theta}_1)`$, I get
+
+```math
+\delta\boldsymbol{\theta}_{n+1}
+\approx
+\Delta R^\top\delta\boldsymbol{\theta}_n
+-J_r\,\delta\boldsymbol{\omega}_b\Delta t
++J_r\,\boldsymbol{\theta}_i.
+```
+
+The transpose expresses the error I already had in the new IMU frame. $`J_r`$ acts on the error introduced during this step. That's why I replace $`-I_3\Delta t`$ with $`-J_r\Delta t`$ in block row 3, column 5 of $`F_x`$, and put $`J_r`$ in block row 3, column 2 of $`F_i`$ for the gyro noise. Taking $`J_r\approx I_3`$ gives me (207c) again.
 
 **The covariance matrices**
 
@@ -402,8 +431,6 @@ The same reasoning applies to the gyro.
 **The error-state Jacobian and perturbation matrices**
 
 I left the full matrices in [my notes](docs/Kinematics.pdf). To build $F_x$, I read off the coefficients of the six errors above. To build $F_i$, I do the same for the four impulses. That gives me an $18\times18$ matrix and an $18\times12$ matrix, respectively.
-
-In my code I also use the right Jacobian $J_r$ from the composition section. In the third line above, the last two terms become $J_r(\boldsymbol{\theta}_i-\delta\boldsymbol{\omega}_b\Delta t)$, with $J_r$ evaluated at the midpoint angular rate times $\Delta t$. Taking $J_r\approx I_3$ recovers those two terms as written in (207c).
 
 Using the same column order as $Q_i$, I write the perturbation matrix in [my implementation](propogation.py) as
 
