@@ -295,17 +295,6 @@ A=
 \end{bmatrix}\in\mathbb R^{18\times18}.
 ```
 
-The sign of the velocity–attitude block follows from the right-multiplicative definition of the attitude error and the antisymmetry of the cross product.
-
-```math
-\begin{aligned}
-R_{\mathrm{true}}\mathbf a-R\mathbf a
-&=R\bigl(\mathrm{Exp}(\delta\boldsymbol\theta)-I_3\bigr)\mathbf a\\
-&\approx R[\delta\boldsymbol\theta]_\times\mathbf a
-=-R[\mathbf a]_\times\delta\boldsymbol\theta.
-\end{aligned}
-```
-
 **The state transition matrix**
 
 For the homogeneous system, holding $A$ constant over $\Delta t$ gives
