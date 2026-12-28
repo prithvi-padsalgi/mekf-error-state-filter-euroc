@@ -67,4 +67,6 @@ Ultimately I was facing three choices: the Multiplicative Extended Kalman Filter
 
 ### Planned Validation Against EuRoC Ground Truth
 
+### Planned Monte Carlo Validation
+
 ## References
