@@ -399,24 +399,7 @@ q_{n+1}=q_n\otimes\left(
 
 The last term inside the parentheses is the first contribution from angular acceleration. It can be nonzero even if the spin axis stays fixed.
 
-**How does this relate to the state transition matrix?**
-
-Earlier I wrote $F_x=e^{A\Delta t}$. Where did the exponential come from? If I leave out the noise and hold $A$ constant, differentiating $\delta\dot{\mathbf{x}}=A\delta\mathbf{x}$ repeatedly gives me another factor of $A$ each time. Substituting those derivatives into the Taylor series gives
-
-```math
-\delta\mathbf{x}_{n+1}
-=\underbrace{\left(I_{18}+A\Delta t+\frac{(A\Delta t)^2}{2!}+\cdots\right)}_{F_x}
-\delta\mathbf{x}_n.
-```
-
-Now I can do the same thing with the quaternion. If I hold the local angular velocity constant, each derivative adds a factor of $\Omega_n/2$ on the **right**. Let $s=\Omega_n\Delta t/2$. Solà's (146–148) then give
-
-```math
-q_{n+1}=q_n\otimes\left(1+s+\frac{s^2}{2!}+\frac{s^3}{3!}+\cdots\right)
-=q_n\otimes\exp(s).
-```
-
-Here the powers are Hamilton products. Why do sine and cosine show up? Let $\phi=\lVert\boldsymbol{\omega}_n\rVert\Delta t$ and let $\mathbf{u}$ be the unit vector along the angular velocity. The pure quaternion $U=(0,\mathbf{u})$ squares to $-1$, just like the imaginary unit I started with in two dimensions. Since $s=U\phi/2$, the even powers give cosine and the odd powers give sine.
+For constant angular velocity, I can write the quaternion increment as an exponential. Why do sine and cosine show up? Let $\phi=\lVert\boldsymbol{\omega}_n\rVert\Delta t$ and let $\mathbf{u}$ be the unit vector along the angular velocity. The pure quaternion $U=(0,\mathbf{u})$ squares to $-1$, just like the imaginary unit I started with in two dimensions. In the exponential series for $U\phi/2$, the even powers give cosine and the odd powers give $U$ times sine.
 
 ```math
 \Delta q=\exp\left(\frac{\Omega_n\Delta t}{2}\right)
