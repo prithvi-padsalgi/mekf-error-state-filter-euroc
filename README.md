@@ -230,8 +230,17 @@ xG = R_GL xL
 
 But what is x?
 
+fundamentally:
 δx has six components: δp, δv, δθ, δab, δωb, δg 
 u (noise) and w (bias change) otherwise have four components together, which are largely unknown, but can be written as a covariance matrix
+
+the full equation becomes: δx dot = Aδx + Bu~ + Ww
+
+(quick rundown of each jacbobian)
+A = exp ...
+
+
+we isolate it in terms of noise and the error state propogation:
 
 The Covariance Matrices:
 P = 1/N Σ δx δxᵀ where N-1 is the rank of the matrix
@@ -263,8 +272,21 @@ where F_i is built from the kinematic equations.
 Time Integration of Rotation Rates:
 essentially we aim to propagate q_n+1 and R_n+1, reasoned from first principles:
 
-from (2) we know the small angle approximation of a rotation quaternion:
-however
+from (2) we know the small angle approximation of a rotation quaternion, however our IMU gives us readings in rad * s^-1
+thus we take the derivative of the small angle quaternion qL with respect to t to get a pure quaternion with its vector component
+as omega.
+
+ωL = 
+[   0   ]
+[1/2 * ω]
+
+we define the derivative of a quaternion as q dot = q ⊗ ωL
+
+from that we get q_n+1 = (fill this out)
+
+we get the 1st order integrator:
+(fill this out)
+
 
 ### Stationary Calibration and Initial Covariance
 
