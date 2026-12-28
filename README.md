@@ -326,6 +326,21 @@ Following Solà's equations (207a–f), I'll keep that rotation, use first-order
 \end{aligned}
 ```
 
+Collecting the coefficients of the six errors in (207a–f) gives me the discrete state transition matrix for this approximation.
+
+```math
+F_x =
+\begin{bmatrix}
+I_3 & I_3\Delta t & 0 & 0 & 0 & 0 \\
+0 & I_3 & -R[\mathbf a]_\times\Delta t & -R\Delta t & 0 & I_3\Delta t \\
+0 & 0 & \Delta R^\top & 0 & -I_3\Delta t & 0 \\
+0 & 0 & 0 & I_3 & 0 & 0 \\
+0 & 0 & 0 & 0 & I_3 & 0 \\
+0 & 0 & 0 & 0 & 0 & I_3
+\end{bmatrix}
+\in\mathbb R^{18\times18}.
+```
+
 Notice the transpose in the third line. I expressed the attitude error in the IMU frame, and that frame has rotated underneath me. Even if the error stays the same in space, its coordinates have to change.
 
 **The covariance matrices**
