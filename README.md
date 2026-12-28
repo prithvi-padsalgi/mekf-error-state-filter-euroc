@@ -222,71 +222,162 @@ Once the underlying principles of quaternions and their matrix analogs are known
 
 ### Reference Frames and the Right-Multiplicative Error Convention
 
-Essentially, due to the high frequency of our IMU, we can take advantage of small angles (linearization) when propagating our nominal state and error state.
+Say I mount the IMU slightly crooked inside the drone. Even if the drone is perfectly level, the IMU's idea of "up" in its own coordinates is going to look a little different from mine on the ground.
 
-since our IMU is situated inside the drone, we can assume that the IMU might be placed slightly crooked (local frame) relative to the ground (global frame) and we can say that the local (l) -> global (g) transformation can be computed with an initial matrix R_GL where Solà denotes "GL" as l -> g and "LG" as g -> l
+I'll call the IMU frame local ($L$) and the ground frame global ($G$). Following Solà's notation, I read the subscripts from right to left. If I take the same vector and express it in both frames, I get
 
-xG = R_GL xL
+```math
+\mathbf{x}_G = R_{GL}\mathbf{x}_L, \qquad R_{LG} = R_{GL}^{\top}.
+```
 
-But what is x?
+Now suppose my estimate of $R_{GL}$ is slightly off. Which side do I multiply the correction on?
 
-fundamentally:
-δx has six components: δp, δv, δθ, δab, δωb, δg 
-u (noise) and w (bias change) otherwise have four components together, which are largely unknown, but can be written as a covariance matrix
+I chose to express the attitude error in the local frame. So the small rotation acts on $\mathbf{x}_L$ first, before I rotate it into the global frame. This is where the "right" in right-multiplicative comes from.
 
-the full equation becomes: δx dot = Aδx + Bu~ + Ww
+```math
+R_{\mathrm{true}} = R_{GL}\,\mathrm{Exp}(\delta\boldsymbol{\theta}),
+\qquad q_{\mathrm{true}} = q_{GL}\otimes\delta q.
+```
 
-(quick rundown of each jacbobian)
-A = exp ...
+The IMU samples at 200 Hz, so I get a reading roughly every 5 ms. The drone can turn a full 360° over the course of a flight. What I need to keep small for (2) is the angle between where I think it's pointing and where it's actually pointing.
 
+**But what is $\mathbf{x}$?**
 
-we isolate it in terms of noise and the error state propogation:
+Up until now I've used $\mathbf{x}$ for an arbitrary vector. From here on, it's the state I'm trying to estimate. Directly underneath it I've written the corresponding error in each quantity.
 
-The Covariance Matrices:
-P = 1/N Σ δx δxᵀ where N-1 is the rank of the matrix
-Q = [U W]
+```math
+\begin{aligned}
+\mathbf{x} &= (\mathbf{p},\ \mathbf{v},\ q,\ \mathbf{a}_b,\ \boldsymbol{\omega}_b,\ \mathbf{g}) \\
+\delta\mathbf{x} &= (\delta\mathbf{p},\ \delta\mathbf{v},\ \delta\boldsymbol{\theta},\ \delta\mathbf{a}_b,\ \delta\boldsymbol{\omega}_b,\ \delta\mathbf{g}).
+\end{aligned}
+```
 
-The kinematic equations:
-δp ← δp + δv ∆t (207a)
-δv ← δv + (−R[am−ab]× δθ −Rδab + δg)∆t + vi (207b)
-δθ← R⊤{(ωm−ωb)∆t}δθ −δωb∆t + θi (207c)
-δab ← δab + ai (207d)
-δωb ← δωb + ωi (207e)
-δg ← δg (207f)
+That's position, velocity, attitude, accelerometer bias, gyro bias and gravity. Counting the four entries in $q$ gives me 19 numbers. Counting the three entries in $\delta\boldsymbol{\theta}$ gives me 18. I kept Solà's gravity terms in the derivation, although in [my implementation](propogation.py) I fix gravity at $(0,0,-9.81)\ \mathrm{m/s^2}$ and initialize its uncertainty to zero.
 
-where vi, θi, ai and ωi are the random impulses.
+**How does an error in one of these quantities affect the others?**
 
-Vi = 
-Θi = 
-Ai = 
-Ωi = 
+For example, say the drone is sitting on my desk and my initial tilt estimate is off by just one degree. When I rotate the accelerometer reading into the global frame and add gravity, I'm left with roughly $9.81\sin(1^\circ) \approx 0.17\ \mathrm{m/s^2}$ of horizontal acceleration. I've already introduced a velocity error without the drone ever leaving my desk.
 
-The error-state Jacobian and perturbation matrices:
+Writing out how all six errors change with time gives me, to first order,
 
-The full form of the matrix can be found in my notes but for now I will simply write the ESKF prediction equations:
-<δx> ← F_x(x,um) <δx>
-P ← F_x P F_x⊤ + F_i Qi F_i⊤
+```math
+\delta\dot{\mathbf{x}} = A\,\delta\mathbf{x} + B\,\tilde{\mathbf{u}} + W\,\mathbf{w}.
+```
 
-where F_i is built from the kinematic equations.
+Here $\tilde{\mathbf{u}}$ contains the accelerometer and gyro measurement noise, and $\mathbf{w}$ contains the two noise terms that drive their biases over time. If I call the right-hand side $f$, the three Jacobians are
 
-Time Integration of Rotation Rates:
-essentially we aim to propagate q_n+1 and R_n+1, reasoned from first principles:
+```math
+A=\frac{\partial f}{\partial\delta\mathbf{x}},\qquad
+B=\frac{\partial f}{\partial\tilde{\mathbf{u}}},\qquad
+W=\frac{\partial f}{\partial\mathbf{w}}.
+```
 
-from (2) we know the small angle approximation of a rotation quaternion, however our IMU gives us readings in rad * s^-1
-thus we take the derivative of the small angle quaternion qL with respect to t to get a pure quaternion with its vector component
-as omega.
+Essentially, $A$ tells me how an error I already have carries over, $B$ tells me how the noise in a new IMU reading enters, and $W$ tells me where the bias drift enters. The tilt example above is one block of $A$.
 
-ωL = 
-[   0   ]
-[1/2 * ω]
+```math
+\frac{\partial\delta\dot{\mathbf{v}}}{\partial\delta\boldsymbol{\theta}}
+= -R_{GL}[\mathbf{a}_m-\mathbf{a}_b]_\times.
+```
 
-we define the derivative of a quaternion as q dot = q ⊗ ωL
+If I hold $A$ constant between two readings, the transition matrix is $F_x = e^{A\Delta t}$. Keeping the first two terms of that series gives $I_{18}+A\Delta t$. For the attitude block I can keep the rotation itself, as you'll see in the third line below.
 
-from that we get q_n+1 = (fill this out)
+**The kinematic equations**
 
-we get the 1st order integrator:
-(fill this out)
+For simplicity I'll write $R=R_{GL}$, $\mathbf{a}=\mathbf{a}_m-\mathbf{a}_b$ and $\boldsymbol{\omega}=\boldsymbol{\omega}_m-\boldsymbol{\omega}_b$. Let $\Delta R=\mathrm{Exp}(\boldsymbol{\omega}\Delta t)$. Following Solà's equations (207a–f), each line uses the values from the start of the interval.
 
+```math
+\begin{aligned}
+\delta\mathbf{p} &\leftarrow \delta\mathbf{p}+\delta\mathbf{v}\Delta t \\
+\delta\mathbf{v} &\leftarrow \delta\mathbf{v}+(-R[\mathbf{a}]_\times\delta\boldsymbol{\theta}-R\delta\mathbf{a}_b+\delta\mathbf{g})\Delta t+\mathbf{v}_i \\
+\delta\boldsymbol{\theta} &\leftarrow \Delta R^\top\delta\boldsymbol{\theta}-\delta\boldsymbol{\omega}_b\Delta t+\boldsymbol{\theta}_i \\
+\delta\mathbf{a}_b &\leftarrow \delta\mathbf{a}_b+\mathbf{a}_i \\
+\delta\boldsymbol{\omega}_b &\leftarrow \delta\boldsymbol{\omega}_b+\boldsymbol{\omega}_i \\
+\delta\mathbf{g} &\leftarrow \delta\mathbf{g}.
+\end{aligned}
+```
+
+Notice the transpose in the third line. I expressed the attitude error in the IMU frame, and that frame has rotated underneath me. Even if the error stays the same in space, its coordinates have to change.
+
+**The covariance matrices**
+
+I don't know what the four random impulses $\mathbf{v}_i,\boldsymbol{\theta}_i,\mathbf{a}_i,\boldsymbol{\omega}_i$ were over those 5 ms. What I do have are the noise densities and bias random walks in [EuRoC's IMU file](imu0/sensor.yaml).
+
+I use $P$ for the covariance of the error state and $Q_i$ for the covariance of the four impulses over one time step. Assuming the four noise sources are independent and have the same variance along each axis, I get
+
+```math
+\begin{aligned}
+V_i &= \sigma_{a_n}^2\Delta t\,I_3, & \Theta_i &= \sigma_{\omega_n}^2\Delta t\,I_3, \\
+A_i &= \sigma_{a_w}^2\Delta t\,I_3, & \Omega_i &= \sigma_{\omega_w}^2\Delta t\,I_3, \\
+Q_i &= \mathrm{diag}(V_i,\Theta_i,A_i,\Omega_i).
+\end{aligned}
+```
+
+So why does Solà have $\Delta t^2$ in (208) and (209) while I only have $\Delta t$ in my code? Take the accelerometer. Solà starts with the standard deviation of one sample. I start with a noise density. Under the white noise model, converting that density to a per-sample standard deviation gives me
+
+```math
+\sigma_{\mathrm{sample}}=\frac{\sigma_{a_n}}{\sqrt{\Delta t}},
+\qquad
+\sigma_{\mathrm{sample}}^2\Delta t^2 = \sigma_{a_n}^2\Delta t.
+```
+
+The same reasoning applies to the gyro.
+
+**The error-state Jacobian and perturbation matrices**
+
+I left the full matrices in [my notes](docs/Kinematics.pdf). To build $F_x$, I read off the coefficients of the six errors above. To build $F_i$, I do the same for the four impulses. That gives me an $18\times18$ matrix and an $18\times12$ matrix, respectively.
+
+In my code I also use the right Jacobian $J_r$ from the composition section. In the third line above, the last two terms become $J_r(\boldsymbol{\theta}_i-\delta\boldsymbol{\omega}_b\Delta t)$, with $J_r$ evaluated at the midpoint angular rate times $\Delta t$. Taking $J_r\approx I_3$ recovers those two terms as written in (207c).
+
+Putting everything together, I get Solà's prediction equations (214–215).
+
+```math
+\begin{aligned}
+\widehat{\delta\mathbf{x}} &\leftarrow F_x\widehat{\delta\mathbf{x}} \\
+P &\leftarrow F_x P F_x^\top+F_i Q_i F_i^\top.
+\end{aligned}
+```
+
+One thing I find interesting here is that I can skip the first line in my code. Once I apply a correction and reset the estimated error to zero, multiplying it by $F_x$ gives me zero again. But I still have uncertainty in that correction, and the next IMU reading introduces more. That's why I keep propagating $P$.
+
+**Time integration of rotation rates**
+
+Going back to (2), I have a quaternion written in terms of an angle, but my gyro gives me radians per second. How do I get from $q_n$ to $q_{n+1}$?
+
+Over a very short interval $h$, the local rotation vector is approximately $\boldsymbol{\omega}_L h$. Substituting into (2) and multiplying on the right gives
+
+```math
+q(t+h) \approx q(t)\otimes
+\begin{bmatrix}1 \\ \tfrac12\boldsymbol{\omega}_L h\end{bmatrix}.
+```
+
+Subtracting $q(t)$, dividing by $h$ and taking the limit gives me
+
+```math
+\dot q(t)=\lim_{h\to0}\frac{q(t+h)-q(t)}{h}
+=\frac12 q(t)\otimes\begin{bmatrix}0 \\ \boldsymbol{\omega}_L\end{bmatrix}.
+```
+
+If the angular rate is constant, I can integrate this exactly. The angle swept out is $\phi=\lVert\boldsymbol{\omega}_L\rVert\Delta t$ about the unit axis $\mathbf{u}$ along the rate vector. Using (3) and (4), I can write the same update two ways.
+
+```math
+\begin{aligned}
+q_{n+1} &= q_n\otimes\begin{bmatrix}\cos(\phi/2) \\ \mathbf{u}\sin(\phi/2)\end{bmatrix} \\
+R_{n+1} &= R_n\left(I_3+\sin\phi\,[\mathbf{u}]_\times+(1-\cos\phi)[\mathbf{u}]_\times^2\right).
+\end{aligned}
+```
+
+For zero angular rate the increment is just the identity. In practice I have two bias-corrected gyro readings, one at each end of the interval. I use their average $\bar{\boldsymbol{\omega}}=(\boldsymbol{\omega}_n+\boldsymbol{\omega}_{n+1})/2$ in the quaternion above and call that increment $q_{\mathrm{mid}}$.
+
+But what if the axis itself changes between readings? This is where the order of quaternion multiplication comes back into play. In Solà's (159), subtracting the two products of pure quaternions cancels the dot products and leaves twice the cross product. That's how the $1/48$ in (159) becomes $1/24$ in the first-order integrator I used in [propogation.py](propogation.py).
+
+```math
+q_{n+1}\approx q_n\otimes\left(
+q_{\mathrm{mid}}+\frac{\Delta t^2}{24}
+\begin{bmatrix}0 \\ \boldsymbol{\omega}_n\times\boldsymbol{\omega}_{n+1}\end{bmatrix}
+\right).
+```
+
+If I spin the IMU faster about the same axis, the cross product is still zero. It's the change in direction that the extra term picks up. I normalize the result and use (3) to get $R_{n+1}$.
 
 ### Stationary Calibration and Initial Covariance
 
