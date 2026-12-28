@@ -466,7 +466,11 @@ Only the component of angular acceleration perpendicular to $`\boldsymbol{\omega
 
 ### Stationary Calibration and Initial Covariance
 
-Now that we have uncovered how we propagate variances using a covariance matrix and Jacobians it is necessary to set an initial condition before deployment so that the errors do not
+Now that we know how to propagate uncertainty using the covariance matrix and Jacobians, we need to estimate the initial state and decide how much confidence to place in it.
+
+Even with the IMU sitting still, a small initial tilt error projects part of gravity onto the horizontal plane. Without measurement corrections, the resulting position error grows quadratically with time. An uncompensated gyro bias that causes tilt to accumulate can make the position error grow cubically. As long as the tilt stays small, doubling the time between corrections means roughly four times the drift from an initial tilt error and eight times the drift from that gyro bias.
+
+If I underestimate the initial uncertainty in $P_0$, the filter can give too little weight to the first Leica measurements and take longer to correct the initial error.
 
 ### How Ground Truth Enters the Initial Attitude Estimate
 
