@@ -17,6 +17,10 @@ and uses GPS and baro sensors for measurement updates.
 
 ## Why I Chose the MEKF Variant
 
+There are various filters I couldve chosen from, however, coming from a place where I had never worked with navigation math before, I wanted to hit a sweet spot: an algorithm that was mathematically rigorous enough to get me the necessary exposure into nonlinear state estimation, while also being doable in within semester without overwhelming myself.
+
+Ultimately I was facing three choices: the Multiplicative Extended Kalman Filter (MEKF), the Unscented Kalman Filter (UKF), and the Invariant Extended Kalman Filter (InEKF). The UKF uses a set of sample points to estimate how uncertainty changes over time. The InEKF takes a more geometric approach that requires mathematics I had yet to study. However, the MEKF allowed me to explore quaternion mathematics and nonlinear state estimation at a manageable pace. Given these considerations, I felt the MEKF was the best filter for me to learn and implement from scratch within a semester.
+
 ### Learning Quaternion Kinematics from First Principles
 
 ### Why a Four-Component Quaternion Has a Three-Component Attitude Error
