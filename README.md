@@ -209,11 +209,52 @@ Using these core principles and expressions, we can construct the MEKF.
 
 ## Filter Design
 
+Once the underlying principles of quaternions and their matrix analogs are known, the MEKF itself becomes a trivial application of these concepts.
+
 ### Reference Frames and the Right-Multiplicative Error Convention
 
-### The 18-Component Error State and the Fixed-Gravity Assumption
+Essentially, due to the high frequency of our IMU, we can take advantage of small angles (linearization) when propagating our nominal state and error state.
 
-## EuRoC Data and Initialization
+since our IMU is situated inside the drone, we can assume that the IMU might be placed slightly crooked (local frame) relative to the ground (global frame) and we can say that the local (l) -> global (g) transformation can be computed with an initial matrix R_GL where Solà denotes "GL" as l -> g and "LG" as g -> l
+
+xG = R_GL xL
+
+But what is x?
+
+δx has six components: δp, δv, δθ, δab, δωb, δg 
+u (noise) and w (bias change) otherwise have four components together, which are largely unknown, but can be written as a covariance matrix
+
+The Covariance Matrices:
+P = 1/N Σ δx δxᵀ where N-1 is the rank of the matrix
+Q = [U W]
+
+The kinematic equations:
+δp ← δp + δv ∆t (207a)
+δv ← δv + (−R[am−ab]× δθ −Rδab + δg)∆t + vi (207b)
+δθ← R⊤{(ωm−ωb)∆t}δθ −δωb∆t + θi (207c)
+δab ← δab + ai (207d)
+δωb ← δωb + ωi (207e)
+δg ← δg (207f)
+
+where vi, θi, ai and ωi are the random impulses.
+
+Vi = 
+Θi = 
+Ai = 
+Ωi = 
+
+The error-state Jacobian and perturbation matrices:
+
+The full form of the matrix can be found in my notes but for now I will simply write the ESKF prediction equations:
+<δx> ← F_x(x,um) <δx>
+P ← F_x P F_x⊤ + F_i Qi F_i⊤
+
+where F_i is built from the kinematic equations.
+
+Time Integration of Rotation Rates:
+essentially we aim to propagate q_n+1 and R_n+1, reasoned from first principles:
+
+from (3) we can deduce:
 
 ### Stationary Calibration and Initial Covariance
 
