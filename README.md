@@ -559,23 +559,29 @@ P_{\theta\theta}
 
 This is `var_δθ`, the $3\times3$ attitude block of my initial covariance matrix. The first term gives me uncertainty about the two tilt axes. The second puts uncertainty back along the one axis gravity can't resolve.
 
-### How Ground Truth Enters the Initial Attitude Estimate
-
 ### IMU and Leica Timestamp Alignment
 
-## IMU Propagation
+Leica0 is a dataset reports the positions of a crystal placed on the drone and it is how I inject my truth.
+The issue is that the frequency of the leica readings are slower and have less predictable timings than the IMU readings which I struggled with while implementing the code.
+To deal with this issue, I experimented with a solution on yaw_correction.py where I would take the derivative of the readings with respect to time to obtain the acceleration and use that to remove the discontinuities in my system. This was a very bad idea, primarily because each packet from leica comes with some noise, and with each succesive derivative the normalization step ( / dt^2 ) blows up the noise and obscures the data.
 
-### Position, Velocity, and Quaternion Integration
-
-### Error Dynamics and Discrete Process Noise
-
-## Leica Position Updates
+Thus instead I simply took all the readings that were made after the IMU turned on, aligned it with my calibration window which I defined as when the true state was definitely 0, and defined noise of leica as a diagonal matrix of the variances of the calibration window.
 
 ### From IMU Position to Prism Position
 
+y = h(x_true) - leica_reading
+
+however, it would be a mistake naming h(x_true) as simply the IMU reading since the IMU and the leica crystal are not in the same position,
+thus we need our jacobian to compensate: 
+
+put the derivations below
+
 ### Measurement Jacobian and Kalman Gain
+put the derivations below and explain why s_inv is a bad idea and what I learned
+also talk about the derivtino of G and why delta q+ is a minor but important thing I wanted to meditiate on
 
 ### Error Injection and Covariance Reset
+put the derivations below and talk about why I assumed it was a small angle perturbation
 
 ## Results and Consistency Checks
 
