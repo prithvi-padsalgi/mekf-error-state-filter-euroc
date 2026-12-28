@@ -357,7 +357,57 @@ Subtracting $q(t)$, dividing by $h$ and taking the limit gives me
 =\frac12 q(t)\otimes\begin{bmatrix}0 \\ \boldsymbol{\omega}_L\end{bmatrix}.
 ```
 
-If the angular rate is constant, I can integrate this exactly. The angle swept out is $\phi=\lVert\boldsymbol{\omega}_L\rVert\Delta t$ about the unit axis $\mathbf{u}$ along the rate vector. Using (3) and (4), I can write the same update two ways.
+This gives me the instantaneous rate of change of the quaternion (Solà, §1.8, Eq. 144). To get the attitude at the next gyro sample, I expand $q(t_n+\Delta t)$ about $t_n$ as in (145).
+
+```math
+q_{n+1}=q_n+\dot q_n\Delta t
++\frac{1}{2!}\ddot q_n\Delta t^2
++\frac{1}{3!}q_n^{(3)}\Delta t^3
++\frac{1}{4!}q_n^{(4)}\Delta t^4+\cdots
+```
+
+**Where does angular acceleration enter?**
+
+Let $\Omega$ be the pure quaternion formed from the local gyro rate. Its derivative contains the angular acceleration.
+
+```math
+\Omega=\begin{bmatrix}0 \\ \boldsymbol{\omega}_L\end{bmatrix},
+\qquad
+\dot\Omega=\begin{bmatrix}0 \\ \boldsymbol{\alpha}_L\end{bmatrix},
+\qquad \boldsymbol{\alpha}_L=\dot{\boldsymbol{\omega}}_L.
+```
+
+Differentiating (144) once more, I have to apply the product rule since both the attitude and the angular rate can change between samples.
+
+```math
+\begin{aligned}
+\ddot q
+&=\frac12\dot q\otimes\Omega+\frac12 q\otimes\dot\Omega \\
+&=\frac14 q\otimes\Omega\otimes\Omega+\frac12 q\otimes\dot\Omega.
+\end{aligned}
+```
+
+Substituting back into the Taylor series and keeping terms through second order gives
+
+```math
+q_{n+1}=q_n\otimes\left(
+1+\frac{\Delta t}{2}\Omega_n
++\frac{\Delta t^2}{8}\Omega_n\otimes\Omega_n
++\frac{\Delta t^2}{4}\dot\Omega_n
+\right)+O(\Delta t^3).
+```
+
+The last term inside the parentheses is the first contribution from angular acceleration. It can be nonzero even if the spin axis stays fixed.
+
+**Constant angular rate**
+
+If I hold the angular velocity vector constant, each successive derivative of $q$ adds another factor of $\Omega/2$ on the right. Summing the full Taylor series gives the quaternion exponential.
+
+```math
+q_{n+1}=q_n\otimes\exp\left(\frac{\Delta t}{2}\Omega_n\right).
+```
+
+The angle swept out is $\phi=\lVert\boldsymbol{\omega}_L\rVert\Delta t$ about the unit axis $\mathbf{u}$ along the rate vector. Using (3) and (4), I can write the same update two ways.
 
 ```math
 \begin{aligned}
@@ -372,7 +422,13 @@ For zero angular rate the increment is just the identity. In practice I have two
 \bar{\boldsymbol{\omega}}=\frac{\boldsymbol{\omega}_n+\boldsymbol{\omega}_{n+1}}{2},
 ```
 
-then use that rate in the quaternion above and call the resulting increment $q_{\mathrm{mid}}$.
+then use that rate in the quaternion exponential to get $q_{\mathrm{mid}}$. If angular velocity varies linearly, the average already includes the angular acceleration term from the Taylor series.
+
+```math
+\frac{\Delta t}{2}\bar\Omega
+=\frac{\Delta t}{2}\left(\Omega_n+\frac{\Delta t}{2}\dot\Omega_n\right)
+=\frac{\Delta t}{2}\Omega_n+\frac{\Delta t^2}{4}\dot\Omega_n.
+```
 
 **Non-coaxial spin and angular acceleration**
 
@@ -387,7 +443,7 @@ q_{\mathrm{mid}}+\frac{\Delta t^2}{24}
 \right).
 ```
 
-To see where angular acceleration enters, I assume the angular velocity varies linearly between samples. In the IMU frame,
+Under the same linear rate assumption, I can write the angular acceleration in terms of the two gyro readings.
 
 ```math
 \boldsymbol{\alpha}=\frac{\boldsymbol{\omega}_{n+1}-\boldsymbol{\omega}_n}{\Delta t}.
