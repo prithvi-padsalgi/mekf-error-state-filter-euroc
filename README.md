@@ -32,6 +32,7 @@ I collected the derivations I used while building the filter in two sets of work
 
 - [Kinematics and MEKF derivations](docs/Kinematics.pdf) (16 pages) — quaternion integration, error propagation, the Leica measurement model, and the covariance reset.
 - [Statistics and uncertainty propagation](docs/Statistics.pdf) (8 pages) — IMU noise, covariance, and the NIS and NEES consistency checks.
+- [Complete handwritten notebook](docs/Complete-Notebook.pdf) (68 pages, 44 MB) — the original scan with all derivations, worked examples, and study notes.
 
 ### Why a Four-Component Quaternion Has a Three-Component Attitude Error
 
