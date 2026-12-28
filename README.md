@@ -205,6 +205,15 @@ R = (q_w^2 - \mathbf{q}_v^\top\mathbf{q}_v)I_3
 
 Here $\mathbf{x}' = R\mathbf{x}$ is the matrix equivalent of (1).
 
+**(4) Rodrigues' rotation formula in axis-angle form**
+
+Substituting $q_w = \cos(\phi/2)$ and $\mathbf{q}_v = \mathbf{u}\sin(\phi/2)$ into (3) gives the rotation through angle $\phi$ about the unit axis $\mathbf{u}$.
+
+```math
+R = I_3 + \sin\phi\,[\mathbf{u}]_\times
++ (1-\cos\phi)[\mathbf{u}]_\times^2
+```
+
 Using these core principles and expressions, we can construct the MEKF.
 
 ## Filter Design
