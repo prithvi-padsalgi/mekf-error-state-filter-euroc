@@ -399,24 +399,54 @@ q_{n+1}=q_n\otimes\left(
 
 The last term inside the parentheses is the first contribution from angular acceleration. It can be nonzero even if the spin axis stays fixed.
 
-**Constant angular rate**
+**How does this relate to the state transition matrix?**
 
-If I hold the angular velocity vector constant, each successive derivative of $q$ adds another factor of $\Omega/2$ on the right. Summing the full Taylor series gives the quaternion exponential.
+Earlier I wrote $F_x=e^{A\Delta t}$. Where did the exponential come from? If I leave out the noise and hold $A$ constant, differentiating $\delta\dot{\mathbf{x}}=A\delta\mathbf{x}$ repeatedly gives me another factor of $A$ each time. Substituting those derivatives into the Taylor series gives
 
 ```math
-q_{n+1}=q_n\otimes\exp\left(\frac{\Delta t}{2}\Omega_n\right).
+\delta\mathbf{x}_{n+1}
+=\underbrace{\left(I_{18}+A\Delta t+\frac{(A\Delta t)^2}{2!}+\cdots\right)}_{F_x}
+\delta\mathbf{x}_n.
 ```
 
-The angle swept out is $\phi=\lVert\boldsymbol{\omega}_L\rVert\Delta t$ about the unit axis $\mathbf{u}$ along the rate vector. Using (3) and (4), I can write the same update two ways.
+Now I can do the same thing with the quaternion. If I hold the local angular velocity constant, each derivative adds a factor of $\Omega_n/2$ on the **right**. Let $s=\Omega_n\Delta t/2$. Solà's (146–148) then give
+
+```math
+q_{n+1}=q_n\otimes\left(1+s+\frac{s^2}{2!}+\frac{s^3}{3!}+\cdots\right)
+=q_n\otimes\exp(s).
+```
+
+Here the powers are Hamilton products. Why do sine and cosine show up? Let $\phi=\lVert\boldsymbol{\omega}_n\rVert\Delta t$ and let $\mathbf{u}$ be the unit vector along the angular velocity. The pure quaternion $U=(0,\mathbf{u})$ squares to $-1$, just like the imaginary unit I started with in two dimensions. Since $s=U\phi/2$, the even powers give cosine and the odd powers give sine.
+
+```math
+\Delta q=\exp\left(\frac{\Omega_n\Delta t}{2}\right)
+=\cos(\phi/2)+U\sin(\phi/2)
+=\begin{bmatrix}\cos(\phi/2) \\ \mathbf{u}\sin(\phi/2)\end{bmatrix}.
+```
+
+Using (3) and (4), the same increment in matrix form is
+
+```math
+\Delta R=\exp([\boldsymbol{\omega}_n]_\times\Delta t)
+=I_3+\sin\phi\,[\mathbf{u}]_\times+(1-\cos\phi)[\mathbf{u}]_\times^2.
+```
+
+So why does the transpose appear in the third line of (207)? The nominal attitude advances by $\Delta R$. To express the same attitude error in the new IMU frame, I have to rotate its coordinates in the opposite direction. Ignoring gyro bias error and noise for this step, I get
 
 ```math
 \begin{aligned}
-q_{n+1} &= q_n\otimes\begin{bmatrix}\cos(\phi/2) \\ \mathbf{u}\sin(\phi/2)\end{bmatrix} \\
-R_{n+1} &= R_n\left(I_3+\sin\phi\,[\mathbf{u}]_\times+(1-\cos\phi)[\mathbf{u}]_\times^2\right).
+R_{n+1}&=R_n\Delta R, & q_{n+1}&=q_n\otimes\Delta q,\\
+\delta\boldsymbol{\theta}_{n+1}
+&=\Delta R^\top\delta\boldsymbol{\theta}_n, &
+(F_x)_{\theta\theta}&=\exp(-[\boldsymbol{\omega}_n]_\times\Delta t)=\Delta R^\top.
 \end{aligned}
 ```
 
-For zero angular rate the increment is just the identity. In practice I have two bias-corrected gyro readings, one at each end of the interval. I average the two readings,
+That's the connection to [my implementation](propogation.py). I convert the incremental quaternion `qL` to `RL` using (3), then put `RL.T` in the $3\times3$ attitude block of `F_x`. For zero angular rate, both increments reduce to the identity.
+
+**Using two gyro samples**
+
+In practice I have two bias-corrected gyro readings, one at each end of the interval. I average the two readings,
 
 ```math
 \bar{\boldsymbol{\omega}}=\frac{\boldsymbol{\omega}_n+\boldsymbol{\omega}_{n+1}}{2},
