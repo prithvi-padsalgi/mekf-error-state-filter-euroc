@@ -374,7 +374,11 @@ For zero angular rate the increment is just the identity. In practice I have two
 
 then use that rate in the quaternion above and call the resulting increment $q_{\mathrm{mid}}$.
 
-But what if the axis itself changes between readings? This is where the order of quaternion multiplication comes back into play. In Solà's (159), subtracting the two products of pure quaternions cancels the dot products and leaves twice the cross product. That's how the $1/48$ in (159) becomes $1/24$ in the first-order integrator I used in [propogation.py](propogation.py).
+**Non-coaxial spin and angular acceleration**
+
+If I reverse the order of the two gyro readings, I get the same average angular velocity. For non-coaxial spin, however, reversing the order reverses the sign of the cross product. The midpoint increment alone misses this distinction.
+
+In Solà's equation (159), subtracting the two pure quaternion products cancels their scalar parts and doubles the cross product. This changes the coefficient from $1/48$ to $1/24$ and gives the first-order integrator I use in [propogation.py](propogation.py).
 
 ```math
 q_{n+1}\approx q_n\otimes\left(
@@ -383,7 +387,24 @@ q_{\mathrm{mid}}+\frac{\Delta t^2}{24}
 \right).
 ```
 
-If I spin the IMU faster about the same axis, the cross product is still zero. It's the change in direction that the extra term picks up. I normalize the result and use (3) to get $R_{n+1}$.
+To see where angular acceleration enters, I assume the angular velocity varies linearly between samples. In the IMU frame,
+
+```math
+\boldsymbol{\alpha}=\frac{\boldsymbol{\omega}_{n+1}-\boldsymbol{\omega}_n}{\Delta t}.
+```
+
+Substituting into the vector part of the correction gives
+
+```math
+\begin{aligned}
+\frac{\Delta t^2}{24}(\boldsymbol{\omega}_n\times\boldsymbol{\omega}_{n+1})
+&=\frac{\Delta t^2}{24}\boldsymbol{\omega}_n\times
+(\boldsymbol{\omega}_n+\boldsymbol{\alpha}\Delta t)\\
+&=\frac{\Delta t^3}{24}(\boldsymbol{\omega}_n\times\boldsymbol{\alpha}).
+\end{aligned}
+```
+
+Only the component of angular acceleration perpendicular to $\boldsymbol{\omega}_n$ contributes to this correction. For coaxial spin, angular acceleration can change the spin rate while the correction remains zero. The average rate already accounts for that change. I normalize the updated quaternion and use (3) to get $R_{n+1}$.
 
 ### Stationary Calibration and Initial Covariance
 
