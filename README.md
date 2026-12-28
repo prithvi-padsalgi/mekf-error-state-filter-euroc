@@ -482,12 +482,82 @@ For a stationary IMU with small tilt errors and no measurement corrections, each
 
 If I underestimate the initial uncertainty in $P_0$, the filter can give too little weight to the first Leica measurements and take longer to correct the initial error.
 
-getting the bias values for the gyro is trivial: the true state equation for angular velocity is wm + wb + wn, if we hold the body still we can presume the true state to be 0 and averaging the readings over a long enough calibration window eliminates noise, thus yielding the bias.
+**Why can I average the gyro readings to get the bias?**
 
-to obtain the variance of the noise we can take the variance of the calibration window and center the mean at 0. To get the change in the bias we would need a relatively long stretch of time (the dataset is only truly still for about ~20 seconds) since it scales by sqr(T) which is much slower than noise.
+I used the stationary portion of the EuRoC recording from 22 to 31 seconds. At 200 Hz, that gives me 1,800 readings. For the gyro, I can write
 
-the noise and bias values for accelerometer is a bit tricky... it would be trivial if the IMU were somehow suspended in free fall and no resistance however since it feels the ground pushing up against it we can never know how the exact share of the error relegated to gravity and physical imperfections of the accelerometer.
-Thus we borrow the values from the manufacturer which give us a spherical distribution of the variance and we directly compare that with the direction of gravity in the local frame and use arc tan to get a distribution of the variance of theta. We do the reverse for yaw where we only apply the uncertainity along This is how we initialize the Covariance matrix for the initial attitude uncertainty.
+```math
+\boldsymbol{\omega}_m=\boldsymbol{\omega}+\boldsymbol{\omega}_b+\boldsymbol{\omega}_n.
+```
+
+With the drone sitting still, I take the true angular rate to be zero. Assuming the bias stays roughly constant over those nine seconds, the average reading gives me an estimate of the bias. Averaging reduces the contribution of independent, zero-mean noise to the variance of that estimate by a factor of 1,800.
+
+I can estimate the spread of the readings around their mean from this window. Estimating how the bias itself wanders takes a longer recording. For that I use the random walk values in [EuRoC's IMU calibration file](imu0/sensor.yaml). In this model the standard deviation of a bias change grows with the square root of elapsed time.
+
+**Why can't I do the same thing with the accelerometer?**
+
+Even with the drone sitting on my desk, the accelerometer reads roughly one g. The desk supports the drone, so the ideal reading points opposite gravity. I normalize the average reading to get my estimate of the local vertical, `local_z`.
+
+Suppose I measure $0.1962\ \mathrm{m/s^2}$ along an axis I thought was horizontal. Is the IMU tilted by about $1.15^\circ$, or is it level with a bias on that axis? From one stationary orientation, I can't separate the two. I initialize the accelerometer bias estimate to zero and account for the uncertainty in that assumption.
+
+**How does an acceleration error become a tilt uncertainty?**
+
+![A perpendicular acceleration error moves the tip of the ideal reading from A to B or C. The resulting signed tilt errors form a distribution around zero under a symmetric, zero-mean model.](docs/tilt-error.png)
+
+The right angle in the sketch is between the ideal reading and the perpendicular acceleration error. The angle I'm interested in is down at the base, between the ideal reading and the measured one. In the plane of the sketch, let $\epsilon$ be the signed perpendicular error. For small errors,
+
+```math
+\delta\theta=\arctan\left(\frac{\epsilon}{g}\right)
+\approx\frac{\epsilon}{g}.
+```
+
+The step I was missing was taking the variance of both sides.
+
+```math
+\mathrm{Var}(\delta\theta)\approx\frac{\mathrm{Var}(\epsilon)}{g^2},
+\qquad
+\sigma_{\mathrm{tilt}}\approx\frac{\sigma_\epsilon}{g}.
+```
+
+Zero on the graph means I estimated the tilt correctly. The drone could be tilted 30° and still have zero tilt error. I center the distribution at zero because I assume either sign of the error is equally likely before calibration. A fixed bias can still push the estimate to one side throughout a particular run.
+
+In [propogation.py](propogation.py), I assume the same bias repeatability on each axis (0.020 g) and add the variance from bias random walk over the calibration window. This gives me the diagonal entries of `S_tilt`.
+
+```math
+\sigma_{\mathrm{tilt}}
+=\frac{\sqrt{\sigma_{b_a}^2+Q_{aw}^2 T_{\mathrm{cal}}}}{g}
+\approx 0.020\ \mathrm{rad}\approx 1.15^\circ.
+```
+
+That's a standard deviation for each tilt direction. It doesn't tell me the actual angle the drone is sitting at.
+
+**Why multiply by M if I already have the tilt uncertainty?**
+
+![Yaw about the vertical leaves gravity unchanged in IMU coordinates. Tilting about a horizontal axis changes its direction in those coordinates.](docs/yaw-and-tilt.png)
+
+The direction of the three-component attitude error vector $\delta\boldsymbol{\theta}$ tells me **which axis I'd rotate about** to correct my estimate. Its length tells me how far to rotate.
+
+If I spin the IMU flat on my desk, I can change its heading by 90° and get the same stationary accelerometer reading. If I lift one edge, the reading changes. So gravity constrains two components of the rotation error. The third, rotation about the vertical, is yaw.
+
+Let $\hat{\mathbf z}$ be `local_z`. To keep only the tilt components, I subtract the part of the rotation vector parallel to the vertical.
+
+```math
+M\,\delta\boldsymbol{\theta}
+=\delta\boldsymbol{\theta}-\hat{\mathbf z}(\hat{\mathbf z}^{\top}\delta\boldsymbol{\theta}),
+\qquad M=I_3-\hat{\mathbf z}\hat{\mathbf z}^{\top}.
+```
+
+If the IMU's third axis is vertical, $M=\mathrm{diag}(1,1,0)$. If I mount it at an angle, the same formula still picks out the plane perpendicular to the measured vertical.
+
+I apply that projection to `S_tilt` and assign yaw a separate standard deviation of 1°. That's an assumption I make about my initial heading. The accelerometer can't give me that number.
+
+```math
+P_{\theta\theta}
+=\underbrace{(M S_{\mathrm{tilt}})(M S_{\mathrm{tilt}})^\top}_{\mathrm{tilt}}
++\underbrace{\sigma_\psi^2\hat{\mathbf z}\hat{\mathbf z}^\top}_{\mathrm{yaw}}.
+```
+
+This is `var_δθ`, the $3\times3$ attitude block of my initial covariance matrix. The first term gives me uncertainty about the two tilt axes. The second puts uncertainty back along the one axis gravity can't resolve.
 
 ### How Ground Truth Enters the Initial Attitude Estimate
 
