@@ -22,6 +22,9 @@ There are various filters I couldve chosen from, however, coming from a place wh
 Ultimately I was facing three choices: the Multiplicative Extended Kalman Filter (MEKF), the Unscented Kalman Filter (UKF), and the Invariant Extended Kalman Filter (InEKF). The UKF uses a set of sample points to estimate how uncertainty changes over time. The InEKF takes a more geometric approach that requires mathematics I had yet to study. However, the MEKF allowed me to explore quaternion mathematics and nonlinear state estimation at a manageable pace. Given these considerations, I felt the MEKF was the best filter for me to learn and implement from scratch within a semester.
 
 ### Learning Quaternion Kinematics from First Principles
+My educational background at this point consisted of undergraduate differential equations, vector calculus, linear algebra, as well as physics. Initially the first couple pages were difficult to comprehend however the rate at which I gathered each line from the paper increased as I became familiar with the advanced notation over time. For example, it took me a month to decipher the first section of the paper and merely two week to decipher the second and third sections. 
+
+I felt this was worth sharing as it is a strong indicator of my brain becoming more dynamic and familiar with GNC. I will inevitably carry this momentum into my readings of how guidance and control work with thrust vector control.
 
 ### Why a Four-Component Quaternion Has a Three-Component Attitude Error
 
