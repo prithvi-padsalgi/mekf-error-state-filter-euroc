@@ -251,34 +251,101 @@ That's position, velocity, attitude, accelerometer bias, gyro bias and gravity. 
 
 **How does an error in one of these quantities affect the others?**
 
-For example, say the drone is sitting on my desk and my initial tilt estimate is off by just one degree. When I rotate the accelerometer reading into the global frame and add gravity, I'm left with roughly $9.81\sin(1^\circ) \approx 0.17\ \mathrm{m/s^2}$ of horizontal acceleration. As soon as I integrate that acceleration, my estimated velocity starts drifting even though the drone hasn't moved.
+I define each additive error as the true value minus my estimate. For attitude, I use the small rotation that takes my estimate to the true attitude, expressed in the IMU frame.
 
-Writing out how all six errors change with time gives me, to first order,
-
-```math
-\delta\dot{\mathbf{x}} = A\,\delta\mathbf{x} + B\,\tilde{\mathbf{u}} + W\,\mathbf{w}.
-```
-
-Here $\tilde{\mathbf{u}}$ contains the accelerometer and gyro measurement noise, and $\mathbf{w}$ contains the two noise terms that drive their biases over time. If I call the right-hand side $f$, the three Jacobians are
+Before I can propagate the covariance, I need to know which errors feed into each other and by how much. I'll leave out the noise for a moment and start with the simplest case. Since $\dot{\mathbf p}=\mathbf v$ holds for both the drone and my estimate, subtracting the two equations gives me
 
 ```math
-A=\frac{\partial f}{\partial\delta\mathbf{x}},\qquad
-B=\frac{\partial f}{\partial\tilde{\mathbf{u}}},\qquad
-W=\frac{\partial f}{\partial\mathbf{w}}.
+\delta\dot{\mathbf p}=\delta\mathbf v,\qquad
+\frac{\partial\,\delta\dot{\mathbf p}}{\partial\,\delta\mathbf v}=I_3.
 ```
 
-Essentially, $A$ tells me how an error I already have carries over, $B$ tells me how the noise in a new IMU reading enters, and $W$ tells me where the bias drift enters. The tilt example above is one block of $A$.
+That identity matrix is the first nonzero block of $A$. Each column of blocks corresponds to an error I have now. Each row corresponds to the time derivative of an error, in the same order I used for $\delta\mathbf x$ above.
+
+I'll write $`R=R_{GL}`$ for the rotation from the IMU frame to the global frame, $`\mathbf a=\mathbf a_m-\mathbf a_b`$ for the bias-corrected specific force and $`\boldsymbol\omega=\boldsymbol\omega_m-\boldsymbol\omega_b`$ for the bias-corrected angular velocity. With the attitude error expressed in the IMU frame, linearizing about my current estimate gives me
 
 ```math
-\frac{\partial\delta\dot{\mathbf{v}}}{\partial\delta\boldsymbol{\theta}}
-= -R_{GL}[\mathbf{a}_m-\mathbf{a}_b]_\times.
+\delta\dot{\mathbf x}=A\,\delta\mathbf x,\qquad
+A=
+\begin{bmatrix}
+0&I_3&0&0&0&0\\
+0&0&-R[\mathbf a]_\times&-R&0&I_3\\
+0&0&-[\boldsymbol\omega]_\times&0&-I_3&0\\
+0&0&0&0&0&0\\
+0&0&0&0&0&0\\
+0&0&0&0&0&0
+\end{bmatrix}.
 ```
 
-If I hold $A$ constant between two readings, the transition matrix is $F_x = e^{A\Delta t}$. Keeping the first two terms of that series gives $I_{18}+A\Delta t$. For the attitude block I can keep the rotation itself, as you'll see in the third line below.
+Each block is $3\times3$, so $A$ is $18\times18$. Reading across the second row gives me
+
+```math
+\delta\dot{\mathbf v}
+=-R[\mathbf a]_\times\delta\boldsymbol\theta
+-R\,\delta\mathbf a_b+\delta\mathbf g.
+```
+
+Where did the minus sign in the tilt term come from? If I vary only the attitude, the change in the rotated specific force is, to first order,
+
+```math
+R(I_3+[\delta\boldsymbol\theta]_\times)\mathbf a-R\mathbf a
+=R(\delta\boldsymbol\theta\times\mathbf a)
+=-R[\mathbf a]_\times\delta\boldsymbol\theta.
+```
+
+| Error I start with | Rate it affects directly | Block of $A$ | Physical effect |
+|---|---|---|---|
+| Velocity | $\delta\dot{\mathbf p}$ | $`I_3`$ | A velocity error of 1 m/s along an axis adds 1 m of position error along that axis each second it persists. |
+| Attitude | $\delta\dot{\mathbf v}$ | $`-R[\mathbf a]_\times`$ | I rotate the measured specific force into the wrong direction. |
+| Accelerometer bias | $\delta\dot{\mathbf v}$ | $-R$ | I subtract the bias in the IMU frame, then rotate the result into the global frame. |
+| Gravity | $\delta\dot{\mathbf v}$ | $`I_3`$ | An error in the gravity vector adds directly to the global acceleration error. |
+| Attitude | $\delta\dot{\boldsymbol\theta}$ | $`-[\boldsymbol\omega]_\times`$ | As the IMU rotates, the coordinates of an existing attitude error change in the IMU frame. |
+| Gyro bias | $\delta\dot{\boldsymbol\theta}$ | $`-I_3`$ | If I underestimate the gyro bias, I integrate too much angular velocity. The true rate minus my corrected rate is the negative of the bias error. |
+
+The last three rows are zero because, with the noise left out, I model both bias errors and the gravity error as constant. A constant gyro bias error can still change my attitude error. If that produces a tilt error, it affects my velocity and eventually my position. That's why the zero in the first row, fifth column only rules out a **direct** contribution to $\delta\dot{\mathbf p}$.
+
+Putting the noise back in, I get
+
+```math
+\delta\dot{\mathbf x}=A\,\delta\mathbf x+B\,\tilde{\mathbf u}+W\,\mathbf w.
+```
+
+Here $\tilde{\mathbf u}$ contains the accelerometer and gyro measurement noise, and $\mathbf w$ drives the two bias random walks. If $f$ describes the continuous-time error dynamics, the three Jacobians evaluated at zero error and zero noise are
+
+```math
+A=\frac{\partial f}{\partial\delta\mathbf x},\qquad
+B=\frac{\partial f}{\partial\tilde{\mathbf u}},\qquad
+W=\frac{\partial f}{\partial\mathbf w}.
+```
+
+**What happens over the 5 ms between IMU readings?**
+
+If I hold $A$ constant over that interval, the contribution from the errors I started with is $`F_x\delta\mathbf x_n`$, where
+
+```math
+F_x=e^{A\Delta t}=I_{18}+A\Delta t+\frac{1}{2}A^2\Delta t^2+\cdots.
+```
+
+The powers of $A$ account for indirect effects. For instance, the position–attitude block of $A$ is zero, but the corresponding block of $A^2$ is
+
+```math
+(A^2)_{p\theta}=A_{pv}A_{v\theta}=I_3(-R[\mathbf a]_\times)=-R[\mathbf a]_\times.
+```
+
+An attitude error changes the acceleration I compute, which I integrate twice to get position. That's where the factor $\Delta t^2/2$ comes from. If I truncate the series at $`I_{18}+A\Delta t`$, that contribution reaches position through the velocity error on the next step.
+
+One block is worth keeping in full. The attitude block $`-[\boldsymbol\omega]_\times`$ is skew-symmetric. The full matrix $A$ can't be skew-symmetric since its position–velocity block is $`I_3`$ and its velocity–position block is zero. For constant angular velocity, Rodrigues' formula (4) gives me
+
+```math
+\Delta R=\exp([\boldsymbol\omega]_\times\Delta t),\qquad
+(F_x)_{\theta\theta}=\exp(-[\boldsymbol\omega]_\times\Delta t)=\Delta R^\top.
+```
+
+The same transition that maps my initial error to the end of the interval maps its covariance $P$ to $`F_x P F_x^\top`$. I still have to account for the uncertainty introduced by the IMU during those 5 ms. That's what the four noise terms in the next six equations are for.
 
 **The kinematic equations**
 
-For simplicity I'll write $R=R_{GL}$, $\mathbf{a}=\mathbf{a}_m-\mathbf{a}_b$ and $\boldsymbol{\omega}=\boldsymbol{\omega}_m-\boldsymbol{\omega}_b$. Let $\Delta R=\mathrm{Exp}(\boldsymbol{\omega}\Delta t)$. Following Solà's equations (207a–f), each line uses the values from the start of the interval.
+Following Solà's equations (207a–f), I'll keep that rotation, use first-order time steps for the other couplings and add the noise accumulated over the interval. All the errors on the right are evaluated at the start of the step.
 
 ```math
 \begin{aligned}
