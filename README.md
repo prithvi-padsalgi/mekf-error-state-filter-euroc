@@ -466,6 +466,8 @@ Only the component of angular acceleration perpendicular to $`\boldsymbol{\omega
 
 ### Stationary Calibration and Initial Covariance
 
+Now that we have uncovered how we propagate variances using a covariance matrix and Jacobians it is necessary to set an initial condition before deployment so that the errors do not
+
 ### How Ground Truth Enters the Initial Attitude Estimate
 
 ### IMU and Leica Timestamp Alignment
