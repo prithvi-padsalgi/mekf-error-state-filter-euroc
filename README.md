@@ -404,7 +404,7 @@ Substituting into the vector part of the correction gives
 \end{aligned}
 ```
 
-Only the component of angular acceleration perpendicular to $\boldsymbol{\omega}_n$ contributes to this correction. For coaxial spin, angular acceleration can change the spin rate while the correction remains zero. The average rate already accounts for that change. I normalize the updated quaternion and use (3) to get $R_{n+1}$.
+Only the component of angular acceleration perpendicular to $`\boldsymbol{\omega}_n`$ contributes to this correction. For coaxial spin, angular acceleration can change the spin rate while the correction remains zero. The average rate already accounts for that change. I normalize the updated quaternion and use (3) to get $`R_{n+1}`$.
 
 ### Stationary Calibration and Initial Covariance
 
