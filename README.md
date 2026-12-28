@@ -366,7 +366,13 @@ R_{n+1} &= R_n\left(I_3+\sin\phi\,[\mathbf{u}]_\times+(1-\cos\phi)[\mathbf{u}]_\
 \end{aligned}
 ```
 
-For zero angular rate the increment is just the identity. In practice I have two bias-corrected gyro readings, one at each end of the interval. I use their average $\bar{\boldsymbol{\omega}}=(\boldsymbol{\omega}_n+\boldsymbol{\omega}_{n+1})/2$ in the quaternion above and call that increment $q_{\mathrm{mid}}$.
+For zero angular rate the increment is just the identity. In practice I have two bias-corrected gyro readings, one at each end of the interval. I average the two readings,
+
+```math
+\bar{\boldsymbol{\omega}}=\frac{\boldsymbol{\omega}_n+\boldsymbol{\omega}_{n+1}}{2},
+```
+
+then use that rate in the quaternion above and call the resulting increment $q_{\mathrm{mid}}$.
 
 But what if the axis itself changes between readings? This is where the order of quaternion multiplication comes back into play. In Solà's (159), subtracting the two products of pure quaternions cancels the dot products and leaves twice the cross product. That's how the $1/48$ in (159) becomes $1/24$ in the first-order integrator I used in [propogation.py](propogation.py).
 
