@@ -347,14 +347,24 @@ Notice the transpose in the third line. I expressed the attitude error in the IM
 
 I don't know what the four random impulses $\mathbf{v}_i,\boldsymbol{\theta}_i,\mathbf{a}_i,\boldsymbol{\omega}_i$ were over those 5 ms. What I do have are the noise densities and bias random walks in [EuRoC's IMU file](imu0/sensor.yaml).
 
-I use $P$ for the covariance of the error state and $Q_i$ for the covariance of the four impulses over one time step. Assuming the four noise sources are independent and have the same variance along each axis, I get
+I use $P$ for the covariance of the error state and $Q_i$ for the covariance of the four impulses over one time step. I assume the four noise sources are mutually independent. Within each source, the three axes are uncorrelated and have equal variance. This gives me
 
 ```math
 \begin{aligned}
 V_i &= \sigma_{a_n}^2\Delta t\,I_3, & \Theta_i &= \sigma_{\omega_n}^2\Delta t\,I_3, \\
-A_i &= \sigma_{a_w}^2\Delta t\,I_3, & \Omega_i &= \sigma_{\omega_w}^2\Delta t\,I_3, \\
-Q_i &= \mathrm{diag}(V_i,\Theta_i,A_i,\Omega_i).
+A_i &= \sigma_{a_w}^2\Delta t\,I_3, & \Omega_i &= \sigma_{\omega_w}^2\Delta t\,I_3.
 \end{aligned}
+```
+
+```math
+Q_i=
+\begin{bmatrix}
+V_i & 0 & 0 & 0\\
+0 & \Theta_i & 0 & 0\\
+0 & 0 & A_i & 0\\
+0 & 0 & 0 & \Omega_i
+\end{bmatrix}
+\in\mathbb R^{12\times12}.
 ```
 
 So why does Solà have $\Delta t^2$ in (208) and (209) while I only have $\Delta t$ in my code? Take the accelerometer. Solà starts with the standard deviation of one sample. I start with a noise density. Under the white noise model, converting that density to a per-sample standard deviation gives me
@@ -372,6 +382,32 @@ The same reasoning applies to the gyro.
 I left the full matrices in [my notes](docs/Kinematics.pdf). To build $F_x$, I read off the coefficients of the six errors above. To build $F_i$, I do the same for the four impulses. That gives me an $18\times18$ matrix and an $18\times12$ matrix, respectively.
 
 In my code I also use the right Jacobian $J_r$ from the composition section. In the third line above, the last two terms become $J_r(\boldsymbol{\theta}_i-\delta\boldsymbol{\omega}_b\Delta t)$, with $J_r$ evaluated at the midpoint angular rate times $\Delta t$. Taking $J_r\approx I_3$ recovers those two terms as written in (207c).
+
+Using the same column order as $Q_i$, I write the perturbation matrix in [my implementation](propogation.py) as
+
+```math
+F_i=
+\begin{bmatrix}
+0 & 0 & 0 & 0\\
+I_3 & 0 & 0 & 0\\
+0 & J_r & 0 & 0\\
+0 & 0 & I_3 & 0\\
+0 & 0 & 0 & I_3\\
+0 & 0 & 0 & 0
+\end{bmatrix}
+\in\mathbb R^{18\times12}.
+```
+
+Accelerometer noise in the IMU frame enters the global velocity error through $-R$. I use $I_3$ in the second block row of $F_i$ because the accelerometer noise covariance is spherical.
+
+```math
+(-R)V_i(-R)^\top
+=\sigma_{a_n}^2\Delta t\,RR^\top
+=\sigma_{a_n}^2\Delta t\,I_3
+=V_i.
+```
+
+Since the accelerometer noise has zero cross-covariance with the other three impulses, this substitution leaves the entire product $F_i Q_i F_i^\top$ unchanged. The equivalence holds for covariance propagation. To transform an individual noise sample, I still need $-R$.
 
 Putting everything together, I get Solà's prediction equations (214–215).
 
