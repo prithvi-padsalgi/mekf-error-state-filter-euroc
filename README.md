@@ -26,6 +26,13 @@ My educational background at this point consisted of undergraduate differential 
 
 I felt this was worth sharing as it is a strong indicator of my brain becoming more dynamic and familiar with GNC. I will inevitably carry this momentum into my readings of how guidance and control work with thrust vector control.
 
+### Handwritten Derivations
+
+I collected the derivations I used while building the filter in two sets of working notes.[^notes]
+
+- [Kinematics and MEKF derivations](docs/Kinematics.pdf) (16 pages) — quaternion integration, error propagation, the Leica measurement model, and the covariance reset.
+- [Statistics and uncertainty propagation](docs/Statistics.pdf) (8 pages) — IMU noise, covariance, and the NIS and NEES consistency checks.
+
 ### Why a Four-Component Quaternion Has a Three-Component Attitude Error
 
 ## Filter Design
@@ -73,3 +80,5 @@ I felt this was worth sharing as it is a strong indicator of my brain becoming m
 ### Planned Monte Carlo Validation
 
 ## References
+
+[^notes]: The bookmarks use my original notebook page numbers. On page 58, the opening line should read $E[s^2] = \sigma^2$, as shown in the final line.
