@@ -396,11 +396,11 @@ The transpose expresses the error I already had in the new IMU frame. $`J_r`$ ac
 
 I don't know what the four random impulses $\mathbf{v}_i,\boldsymbol{\theta}_i,\mathbf{a}_i,\boldsymbol{\omega}_i$ were over those 5 ms. What I do have are the noise densities and bias random walks in [EuRoC's IMU file](imu0/sensor.yaml).
 
-I use $P$ for the covariance of the error state and $Q_i$ for the covariance of the four impulses over one time step. I assume the four noise sources are mutually independent. Within each source, the three axes are uncorrelated and have equal variance. This gives me
+I use $P$ for the covariance of the error state and $Q_i$ for the covariance of the four impulses over one time step. I assume the four noise sources are mutually independent. Within each source, the three axes are uncorrelated and have equal variance. I use per-sample standard deviations for accelerometer and gyro noise and continuous-time random walk coefficients for the two biases.
 
 ```math
 \begin{aligned}
-V_i &= \sigma_{a_n}^2\Delta t\,I_3, & \Theta_i &= \sigma_{\omega_n}^2\Delta t\,I_3, \\
+V_i &= \sigma_{a_n}^2\Delta t^2\,I_3, & \Theta_i &= \sigma_{\omega_n}^2\Delta t^2\,I_3, \\
 A_i &= \sigma_{a_w}^2\Delta t\,I_3, & \Omega_i &= \sigma_{\omega_w}^2\Delta t\,I_3.
 \end{aligned}
 ```
@@ -416,15 +416,7 @@ V_i & 0 & 0 & 0\\
 \in\mathbb R^{12\times12}.
 ```
 
-So why does Solà have $\Delta t^2$ in (208) and (209) while I only have $\Delta t$ in my code? Take the accelerometer. Solà starts with the standard deviation of one sample. I start with a noise density. Under the white noise model, converting that density to a per-sample standard deviation gives me
-
-```math
-\sigma_{\mathrm{sample}}=\frac{\sigma_{a_n}}{\sqrt{\Delta t}},
-\qquad
-\sigma_{\mathrm{sample}}^2\Delta t^2 = \sigma_{a_n}^2\Delta t.
-```
-
-The same reasoning applies to the gyro.
+I use Bessel's correction (dividing by $N-1$) when estimating sample variances from the stationary calibration data.
 
 **The error-state Jacobian and perturbation matrices**
 
@@ -449,8 +441,8 @@ Accelerometer noise in the IMU frame enters the global velocity error through $-
 
 ```math
 (-R)V_i(-R)^\top
-=\sigma_{a_n}^2\Delta t\,RR^\top
-=\sigma_{a_n}^2\Delta t\,I_3
+=\sigma_{a_n}^2\Delta t^2\,RR^\top
+=\sigma_{a_n}^2\Delta t^2\,I_3
 =V_i.
 ```
 
