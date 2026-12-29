@@ -93,8 +93,6 @@ When working with rotations, we only deal with the unit case.
 \lVert q\rVert^2 = q_w^2 + q_x^2 + q_y^2 + q_z^2 = 1, \qquad q \in S^3
 ```
 
-This constraint leaves three independent degrees of freedom. The MEKF keeps the four-component quaternion for attitude and describes a small change in attitude with a three-component rotation vector.
-
 For a rotation through angle $\phi$ about a unit axis $\mathbf{u} = (u_x,u_y,u_z)^\top$, let $u = u_x i + u_y j + u_z k$ be the corresponding pure quaternion.
 
 ```math
@@ -234,7 +232,7 @@ R_{\mathrm{true}} = R_{GL}\,\mathrm{Exp}(\delta\boldsymbol{\theta}),
 \qquad q_{\mathrm{true}} = q_{GL}\otimes\delta q.
 ```
 
-The IMU samples at 200 Hz, so I get a reading roughly every 5 ms. The drone can turn a full 360° over the course of a flight. What I need to keep small for (2) is the angle between where I think it's pointing and where it's actually pointing.
+The IMU samples at 200 Hz, so I get a reading roughly every 5 ms. 
 
 **But what is $\mathbf{x}$?**
 
