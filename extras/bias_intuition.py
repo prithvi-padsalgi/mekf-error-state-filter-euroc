@@ -1,3 +1,5 @@
+import os
+os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))   # run from the main folder, where the data files are
 import pandas
 import numpy as np
 

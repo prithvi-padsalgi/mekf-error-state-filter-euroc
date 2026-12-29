@@ -90,7 +90,7 @@ I thought I had a way around it: mount the chip at an angle, so that spinning ab
 
 The yaw cancels, because spinning about gravity doesn't move gravity. The angle I mount the chip at is inside $R$, so it can't help.
 
-Next I tried to get the heading from the Leica. If the drone accelerates sideways, the IMU and the Leica both see it, and the angle between the two directions is the missing yaw. That's [yaw_correction.py](yaw_correction.py). It meant differentiating the Leica positions twice:
+Next I tried to get the heading from the Leica. If the drone accelerates sideways, the IMU and the Leica both see it, and the angle between the two directions is the missing yaw. That's [yaw_correction.py](extras/yaw_correction.py). It meant differentiating the Leica positions twice:
 
 ```math
 a_k\approx\frac{p_{k+1}-2p_k+p_{k-1}}{\Delta t^2}
@@ -221,7 +221,7 @@ Position got slightly **worse** as the filter got more honest. That makes sense:
 
 - **NEES.** NIS only checks the filter against the Leica. NEES checks the full error against ground truth: $`\epsilon_{\mathrm{NEES}}=\delta\mathbf{x}^\top P^{-1}\delta\mathbf{x}`$.
 - **Monte Carlo runs** with simulated noise, so the statistics don't depend on a single flight.
-- **Finding the GPS delay without ground truth.** On the rocket I won't have any. Running the filter with 21 different Leica shifts and keeping the one with the smallest innovations gives 0.14 s here, close to the 0.135 s I got from ground truth ([offset_imu.py](offset_imu.py)). I plan to do the same with GPS.
+- **Finding the GPS delay without ground truth.** On the rocket I won't have any. Running the filter with 21 different Leica shifts and keeping the one with the smallest innovations gives 0.14 s here, close to the 0.135 s I got from ground truth ([offset_imu.py](extras/offset_imu.py)). I plan to do the same with GPS.
 - **The C port** to the Teensy 4.1 for the SSPL payload.
 
 ## Running It
@@ -240,11 +240,16 @@ python figures.py    # remakes the plots above
 | [propogation.py](propogation.py) | The filter: calibration, propagation, Leica update, injection and reset |
 | [NIS.py](NIS.py) | Consistency check |
 | [offset.py](offset.py) | Leica clock delay and speed-dependent noise, using ground truth |
-| [offset_imu.py](offset_imu.py) | Leica clock delay without ground truth |
 | [figures.py](figures.py) | Plots in this README |
-| [sigma_slider.py](sigma_slider.py) | Chi-square test for whether the drone is still or moving |
-| [yaw_correction.py](yaw_correction.py) | My earlier attempt at finding the heading from Leica acceleration |
-| [bias_intuition.py](bias_intuition.py), [P_matrix.py](P_matrix.py) | Early scripts for the gyro bias and the initial covariance |
+
+Everything else is in [extras](extras): early scripts, side experiments and EuRoC's sensor calibration files.
+
+| File | What it does |
+|---|---|
+| [offset_imu.py](extras/offset_imu.py) | Leica clock delay without ground truth |
+| [sigma_slider.py](extras/sigma_slider.py) | Chi-square test for whether the drone is still or moving |
+| [yaw_correction.py](extras/yaw_correction.py) | My earlier attempt at finding the heading from Leica acceleration |
+| [bias_intuition.py](extras/bias_intuition.py), [P_matrix.py](extras/P_matrix.py) | Early scripts for the gyro bias and the initial covariance |
 
 ## Derivations
 

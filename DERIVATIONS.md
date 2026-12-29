@@ -376,7 +376,7 @@ The transpose expresses the error I already had in the new IMU frame. $`J_r`$ ac
 
 **The covariance matrices**
 
-I don't know what the four random impulses $\mathbf{v}_i,\boldsymbol{\theta}_i,\mathbf{a}_i,\boldsymbol{\omega}_i$ were over those 5 ms. What I do have are the noise densities and bias random walks in [EuRoC's IMU file](imu0/sensor.yaml).
+I don't know what the four random impulses $\mathbf{v}_i,\boldsymbol{\theta}_i,\mathbf{a}_i,\boldsymbol{\omega}_i$ were over those 5 ms. What I do have are the noise densities and bias random walks in [EuRoC's IMU file](extras/euroc_calibration/imu0/sensor.yaml).
 
 I use $P$ for the covariance of the error state and $Q_i$ for the covariance of the four impulses over one time step. I assume the four noise sources are mutually independent. Within each source, the three axes are uncorrelated and have equal variance. I use per-sample standard deviations for accelerometer and gyro noise and continuous-time random walk coefficients for the two biases. The calibration file gives noise densities instead. Since $`\sigma_{a_n}=Q_{an}/\sqrt{\Delta t}`$, the first two blocks become $`Q_{an}^2\Delta t`$ and $`Q_{wn}^2\Delta t`$, which is how they appear in the code.
 
@@ -594,7 +594,7 @@ I used the stationary portion of the EuRoC recording from 22 to 31 seconds. At 2
 
 With the drone sitting still, I take the true angular rate to be zero. Assuming the bias stays roughly constant over those nine seconds, the average reading gives me an estimate of the bias. Averaging reduces the contribution of independent, zero-mean noise to the variance of that estimate by a factor of 1,800.
 
-I can estimate the spread of the readings around their mean from this window. Estimating how the bias itself wanders takes a longer recording. For that I use the random walk values in [EuRoC's IMU calibration file](imu0/sensor.yaml). In this model the standard deviation of a bias change grows with the square root of elapsed time.
+I can estimate the spread of the readings around their mean from this window. Estimating how the bias itself wanders takes a longer recording. For that I use the random walk values in [EuRoC's IMU calibration file](extras/euroc_calibration/imu0/sensor.yaml). In this model the standard deviation of a bias change grows with the square root of elapsed time.
 
 **Why can't I do the same thing with the accelerometer?**
 
@@ -667,7 +667,7 @@ The Leica tracks a prism mounted on the drone. I wanted to use those position me
 
 My IMU samples are roughly 5 ms apart. The median gap between Leica readings is 51 ms, and some gaps exceed 100 ms. If I simply took every tenth IMU reading and paired it with the next Leica reading, I'd gradually end up comparing positions at different times.
 
-One of my earlier attempts at working with the two datasets is in [yaw_correction.py](yaw_correction.py). I differentiated the Leica positions to get velocity, then differentiated again to get acceleration. I wanted to see when the drone was accelerating horizontally. What I underestimated was how much taking two derivatives would amplify the noise.
+One of my earlier attempts at working with the two datasets is in [yaw_correction.py](extras/yaw_correction.py). I differentiated the Leica positions to get velocity, then differentiated again to get acceleration. I wanted to see when the drone was accelerating horizontally. What I underestimated was how much taking two derivatives would amplify the noise.
 
 For equally spaced readings, the simplest example is
 
@@ -693,7 +693,7 @@ After calibration, I check which Leica timestamps fall between consecutive IMU t
 
 Suppose I hold the IMU fixed and rotate the drone about it. The IMU hasn't translated, but the prism has moved. If I compare the Leica reading directly to my estimated IMU position, the filter can mistake that offset for a position error.
 
-The [Leica calibration file](leica0/sensor.yaml) gives me the vector from the IMU to the prism in body coordinates. Its length is about 14.3 cm.
+The [Leica calibration file](extras/euroc_calibration/leica0/sensor.yaml) gives me the vector from the IMU to the prism in body coordinates. Its length is about 14.3 cm.
 
 ```math
 \mathbf r=\begin{bmatrix}0.0748903\\-0.0184772\\-0.120209\end{bmatrix}\ \mathrm{m}.

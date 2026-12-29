@@ -1,3 +1,5 @@
+import os
+os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))   # run from the main folder, where the data files are
 import pandas
 import numpy as np
 from scipy.stats import chi2
@@ -8,8 +10,8 @@ def chi_squared_acc_xy_mean (acc_window, σx, σy, i):
     return (len(acc_window[i]) * acc_window[i][:, :2].mean(axis=0) **2 / np.array([σx**2, σy**2]))
 
 
-data = pandas.read_csv('leica0/leica0.csv')
-imu_data = pandas.read_csv('imu0/data.csv')
+data = pandas.read_csv('leica0.csv')
+imu_data = pandas.read_csv('data.csv')
 
 t = (data.iloc[:, 0].to_numpy() - imu_data.iloc[0, 0]) * 1e-9
 t_imu = (imu_data.iloc[:, 0].to_numpy() - imu_data.iloc[0, 0]) * 1e-9

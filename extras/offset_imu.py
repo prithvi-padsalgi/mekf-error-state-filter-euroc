@@ -1,3 +1,5 @@
+import os
+os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))   # run from the main folder, where the data files are
 import numpy as np
 
 # No ground truth here. At every Leica reading, the IMU predicts the prism is at p + R r.
