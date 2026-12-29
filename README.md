@@ -786,7 +786,7 @@ relative_difference = (
 )
 ```
 
-The largest relative difference was about $3\times10^{-16}$. I'd use the solve going forward, but that comparison gave me no reason to blame the inverse for my high NIS.
+The largest relative difference was about $3\times10^{-16}$. I'd use the solve going forward.
 
 ### Error Injection and Covariance Reset
 
