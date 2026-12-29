@@ -92,7 +92,9 @@ x_var_leica0 = np.var(pos_leica[CAL_leica0][:, 0],axis=0,ddof=1)
 y_var_leica0 = np.var(pos_leica[CAL_leica0][:, 1],axis=0,ddof=1)
 z_var_leica0 = np.var(pos_leica[CAL_leica0][:, 2],axis=0,ddof=1)
 
-V = np.diag([x_var_leica0,y_var_leica0,z_var_leica0])
+# V = np.diag([x_var_leica0,y_var_leica0,z_var_leica0])   # old: drone sitting still
+var = [3.5096520012209234e-06, 2.8356745302225837e-05, 2.5405882012278177e-06]   # in flight, m^2, from offset.py
+V = np.diag(var)
 
 Q_wn = 1.6968e-04
 Q_an = 2.0000e-3

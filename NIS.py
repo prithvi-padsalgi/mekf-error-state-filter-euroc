@@ -8,3 +8,5 @@ for i in range (len(mekf.surprise_list)):
 print(np.mean(NIS))
 print(np.sqrt(np.diag(mekf.V)) * 1000) # mm -> m
 print(np.std(mekf.surprise_list, axis=0) * 1000)
+print(np.mean(mekf.surprise_list, axis=0) * 1000)
+
