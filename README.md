@@ -519,7 +519,7 @@ q_{n+1}=q_n\otimes\left(
 
 The last term inside the parentheses is the first contribution from angular acceleration. It can be nonzero even if the spin axis stays fixed.
 
-For constant angular velocity, I can write the quaternion increment as an exponential. Why do sine and cosine show up? Let $\phi=\lVert\boldsymbol{\omega}_n\rVert\Delta t$ and let $\mathbf{u}$ be the unit vector along the angular velocity. The pure quaternion $U=(0,\mathbf{u})$ squares to $-1$, just like the imaginary unit I started with in two dimensions. In the exponential series for $U\phi/2$, the even powers give cosine and the odd powers give $U$ times sine.
+For constant angular velocity, I can write the quaternion increment as an exponential.
 
 ```math
 \Delta q=\exp\left(\frac{\Omega_n\Delta t}{2}\right)
