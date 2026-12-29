@@ -855,6 +855,8 @@ P^+&=G P_{\mathrm{Joseph}}G^\top.
 
 ![NIS.py output showing a mean NIS of 1280.285 and per-axis standard deviations in millimetres](docs/nis-output.png)
 
+![Follow-up run showing a mean NIS of 12.162](docs/nis-output-follow-up.png)
+
 ### Predicted Uncertainty vs. Observed Innovations
 
 ### Normalized Innovation Squared (NIS)
