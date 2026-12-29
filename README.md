@@ -857,6 +857,49 @@ P^+&=G P_{\mathrm{Joseph}}G^\top.
 
 ### Normalized Innovation Squared (NIS)
 
+Before I use a Leica reading to correct my estimate, how far is it from where I predicted the prism would be, given the uncertainty in both?
+
+I started with one dimension in [my notes](docs/Statistics.pdf) (notebook pages 55 and 68). If I divide the innovation by its predicted standard deviation and square the result, I get
+
+```math
+\left(\frac{y}{\sigma_y}\right)^2=\frac{y^2}{S},\qquad S=\sigma_y^2.
+```
+
+The Leica gives me three coordinates. If their innovations were uncorrelated, I could do the same thing along each axis and add the three terms. In general, the off-diagonal entries of $S$ can be nonzero, so I use the full covariance matrix.
+
+```math
+\begin{aligned}
+\mathbf y &= \mathbf z-(\mathbf p+R\mathbf r),\\
+S &= HPH^\top+V,\\
+\epsilon_{\mathrm{NIS}} &= \mathbf y^\top S^{-1}\mathbf y.
+\end{aligned}
+```
+
+I use $S$ here because the predicted prism position has uncertainty $HPH^\top$ and the Leica reading has uncertainty $V$. I can calculate the NIS without knowing the true position.
+
+**Why do I expect a mean of 3?**
+
+If the innovation is Gaussian with mean zero and covariance $S$, I can write $S=LL^\top$ and solve $L\mathbf u=\mathbf y$. The three components of $\mathbf u$ are then independent standard normal variables.
+
+```math
+\epsilon_{\mathrm{NIS}}=\mathbf u^\top\mathbf u
+=u_1^2+u_2^2+u_3^2\sim\chi^2_3.
+```
+
+Each squared term has an expected value of 1. That gives me 3 degrees of freedom, one for each coordinate of the prism position I measure.
+
+In [NIS.py](NIS.py), I use the innovations and inverse covariances saved before each correction. Over the 2,572 Leica updates in this recording, I got
+
+```math
+\overline{\epsilon}_{\mathrm{NIS}}
+=\frac{1}{2572}\sum_{k=1}^{2572}\mathbf y_k^\top S_k^{-1}\mathbf y_k
+\approx 1280.29.
+```
+
+Was that average driven by a handful of large innovations? The central 95% of a chi-square distribution with 3 degrees of freedom lies between 0.216 and 9.348. I counted 2,292 updates above the upper bound, roughly 89% of the run. Under the model I'd expect 2.5%.
+
+The discrepancy persists across most of the recording. The NIS alone can't tell me whether I underestimated the uncertainty, introduced a systematic error in the predicted prism position, or both.
+
 ## Limitations and Next Steps
 
 ### Separating Timing Errors from Measurement Noise
