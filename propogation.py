@@ -93,8 +93,11 @@ y_var_leica0 = np.var(pos_leica[CAL_leica0][:, 1],axis=0,ddof=1)
 z_var_leica0 = np.var(pos_leica[CAL_leica0][:, 2],axis=0,ddof=1)
 
 # V = np.diag([x_var_leica0,y_var_leica0,z_var_leica0])   # old: drone sitting still
-var = [3.5096520012209234e-06, 2.8356745302225837e-05, 2.5405882012278177e-06]   # in flight, m^2, from offset.py
-V = np.diag(var)
+# var = [3.5096520012209234e-06, 2.8356745302225837e-05, 2.5405882012278177e-06]   # in flight, m^2, from offset.py
+# V = np.diag(var)
+
+V_still = np.diag([x_var_leica0, y_var_leica0, z_var_leica0])   # drone sitting still, m^2
+var_t = 8.98e-5   # typical leftover Leica lateness squared, s^2, from offset.py
 
 Q_wn = 1.6968e-04
 Q_an = 2.0000e-3
@@ -194,11 +197,11 @@ for i in range(CAL.stop, len(omega_m) - 1):
             ab = bias_a
             ωb = bias_w
             y = pos_leica[j] - (p + R @ r)
-            S_inv = H @ P @ H.T + V
-            S_inv = np.linalg.inv(S_inv)
+            V = V_still + np.linalg.norm(v) ** 2 * var_t * np.eye(3)  # grows with speed
+            S = H @ P @ H.T + V
             surprise_list.append(y)
-            S_list.append(S_inv)
-            K = P @ H.T @ S_inv
+            S_list.append(S)
+            K = np.linalg.solve(S, H @ P).T   # same as P @ H.T @ inv(S)
             δx = K @ y
             P = G_Jacobian(δx[6:9]) @ ((np.eye(18) - K @ H) @ P @ (np.eye(18) - K @ H).T + K @ V @ K.T) @ G_Jacobian(δx[6:9]).T # Joseph x G
             p = p + δx[0:3]
