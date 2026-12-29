@@ -853,6 +853,8 @@ P^+&=G P_{\mathrm{Joseph}}G^\top.
 
 ### What Went Wrong in the First Run?
 
+![NIS.py output showing a mean NIS of 1280.285 and per-axis standard deviations in millimetres](docs/nis-output.png)
+
 ### Predicted Uncertainty vs. Observed Innovations
 
 ### Normalized Innovation Squared (NIS)
@@ -887,8 +889,6 @@ print(np.mean(NIS))
 print(np.sqrt(np.diag(mekf.V)) * 1000)
 print(np.std(mekf.surprise_list, axis=0) * 1000)
 ```
-
-![NIS.py output showing a mean NIS of 1280.285 and per-axis standard deviations in millimetres](docs/nis-output.png)
 
 ## Limitations and Next Steps
 
