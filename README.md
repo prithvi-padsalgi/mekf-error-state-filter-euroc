@@ -857,6 +857,24 @@ P^+&=G P_{\mathrm{Joseph}}G^\top.
 
 ### Normalized Innovation Squared (NIS)
 
+Before each Leica update, I compare the measured prism position with my prediction. I use the innovation $\mathbf y$ and its predicted covariance $S$ to calculate the NIS.
+
+```math
+\begin{aligned}
+\mathbf y &= \mathbf z-h(\mathbf x)=\mathbf z-(\mathbf p+R\mathbf r),\\
+S &= HPH^\top+V,\\
+\epsilon_{\mathrm{NIS}} &= \mathbf y^\top S^{-1}\mathbf y.
+\end{aligned}
+```
+
+If the innovation is Gaussian with mean zero and covariance $S$, I can write $S=LL^\top$ and solve $L\mathbf u=\mathbf y$. This gives me three independent standard normal variables, one for each dimension of the Leica measurement. The sum of their squares follows a chi-square distribution with three degrees of freedom.
+
+```math
+\epsilon_{\mathrm{NIS}}=\mathbf u^\top\mathbf u
+=u_1^2+u_2^2+u_3^2\sim\chi^2_3,
+\qquad \mathbb E[\epsilon_{\mathrm{NIS}}]=3.
+```
+
 ```python
 import numpy as np
 
