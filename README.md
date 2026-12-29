@@ -773,12 +773,20 @@ This also answers a question I had about the zeros in $H$. How can a position re
 
 I followed the equation literally. My code forms the inverse of $S$ and multiplies by it. But one line earlier I already had $KS=PH^\top$. Transposing both sides gives a linear system I can solve directly.
 
+I computed the gain both ways at each of the 2,572 Leica updates. I used the Frobenius norm to compare all 54 entries of the two gain matrices, taking the gain from the explicit inverse as my reference.
+
 ```python
 S = H @ P @ H.T + V
-K = np.linalg.solve(S.T, (P @ H.T).T).T
+K1 = P @ H.T @ np.linalg.inv(S)
+K2 = np.linalg.solve(S.T, (P @ H.T).T).T
+
+relative_difference = (
+    np.linalg.norm(K1 - K2, 'fro')
+    / np.linalg.norm(K1, 'fro')
+)
 ```
 
-This solves for the gain without forming the inverse explicitly. I checked both calculations at each of the 2,572 updates in this recording. The largest relative difference between the gains was about $3\times10^{-16}$ in the Frobenius norm. I'd use the solve going forward, but that comparison gave me no reason to blame the inverse for my high NIS.
+The largest relative difference was about $3\times10^{-16}$. I'd use the solve going forward, but that comparison gave me no reason to blame the inverse for my high NIS.
 
 ### Error Injection and Covariance Reset
 
