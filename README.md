@@ -857,6 +857,8 @@ P^+&=G P_{\mathrm{Joseph}}G^\top.
 
 ![Follow-up run showing a mean NIS of 12.162](docs/nis-output-follow-up.png)
 
+![Third run showing a mean NIS of 6.9515](docs/nis-output-third.png)
+
 ### Predicted Uncertainty vs. Observed Innovations
 
 ### Normalized Innovation Squared (NIS)
