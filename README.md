@@ -126,9 +126,9 @@ The 3 comes from the three axes of a position reading. My first run gave this:
 
 ![First run, with a mean NIS of 1280](docs/nis-output.png)
 
-I got **1280.29**. Look at the middle number in each array. I'd given the filter a standard deviation of 0.16 mm for the Leica's $y$ reading. The difference between that reading and my prediction had a standard deviation of 7.55 mm. Where did I get 0.16 mm from?
+The second line is the Leica noise I gave the filter, in millimetres. The third is how much the readings actually missed by. I'd told the filter that the Leica was good to between 0.1 and 0.4 mm, and it was missing by 2 to 8 mm. That's where 1280 came from. The tracking itself was fine, but the filter was far too sure of itself.
 
-### What went wrong in the first run?
+### Finding the cause
 
 I'd measured the Leica noise from nine seconds of the drone **sitting still**. I first suspected something fixed, like a loose screw or a wrong prism position. But a fixed offset doesn't care how fast the drone is moving, and NIS did:
 
@@ -152,15 +152,13 @@ My filter already subtracted 135 ms from the Leica timestamps, but I'd never che
 
 ![RMS miss against the shift, with a minimum at 135 ms](docs/leica-delay.png)
 
-I got 135 ms again, so I left the timestamps alone. For the second run, all I changed was $V$. After lining up the readings with ground truth, I measured the spread of the remaining differences along each axis. I got standard deviations of 1.87, 5.33 and 1.59 mm. I squared those three numbers in metres and put them on the diagonal of $V$ for the whole flight.
+It came out to 135 ms, so the number was right. What I'd missed was what stays behind after removing it. The remaining misses had standard deviations of 1.87, 5.33 and 1.59 mm, which is 5 to 34 times what I'd measured sitting still. Using those as the Leica noise brought NIS down to 12.16.
 
 ![Second run, with a mean NIS of 12.16](docs/nis-output-follow-up.png)
 
-My average NIS dropped to **12.16**. But look at the $y$ axis again. The spread of my innovations actually went up from 7.55 to 8.28 mm. So how did the NIS come down? I'd raised the Leica standard deviation on that axis from 0.16 to 5.33 mm. Since $S=HPH^\top+V$, the filter now expected a much wider spread. The same miss counted less toward the NIS.
-
 ### Making the noise depend on speed
 
-For the third run, I went back to the readings I took sitting still. Why? If my timestamp is off by 10 ms while the drone is sitting still, the prism hasn't moved. At 1 m/s, that same 10 ms puts it 10 mm away. So I kept the 135 ms correction and tried to estimate how much timing error $\tau_i$ might be left.
+One fixed number still can't be right for both a hovering drone and a fast one. The 135 ms is only the **average** delay. Each reading is a little earlier or later than that, by its own $\tau_i$.
 
 My first attempt was to get $\tau_i$ by subtracting timestamps, but that always gives zero. It took me a while to understand why. Once I interpolate the ground truth to the Leica's time, the two times match by construction. A timestamp can't tell me that it's wrong. Only the position can, because a late reading shows up in the wrong place:
 
@@ -188,10 +186,6 @@ V=V_{\mathrm{still}}+\lVert\mathbf{v}\rVert^2\,\overline{\tau^2}\,I_3
 ```
 
 ![Third run, with a mean NIS of 6.95](docs/nis-output-third.png)
-
-That brought my average NIS down from **12.16 to 6.95**. The first array looks almost like the one from my first run because I'm printing $V$'s standard deviations at the last update only. During the faster parts of the flight, I gave the Leica readings more room to be off.
-
-I also switched from inverting $S$ to using `np.linalg.solve` for the gain and NIS. To see how much that mattered, I tried the old inverse calculation with the same speed-dependent $V$. I still got 6.95. That's closer to 3, but it's still more than twice what I'd expect.
 
 ## Results
 
