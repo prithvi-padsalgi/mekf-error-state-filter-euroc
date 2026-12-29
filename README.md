@@ -853,11 +853,31 @@ P^+&=G P_{\mathrm{Joseph}}G^\top.
 
 ### What Went Wrong in the First Run?
 
+I expected an average NIS of 3 for a three-dimensional position measurement. I got **1280.29**. The first thing I looked at was how I calculated the measurement covariance $V$.
+
+I took nine seconds of Leica readings while the drone was sitting still and calculated the variance along each axis. On the $y$ axis, that gave me a standard deviation of just 0.16 mm. I used that same value for the entire flight. Once the drone started moving, even a few milliseconds of timing error could put the prism several millimetres away from where I expected it to be.
+
 ![NIS.py output showing a mean NIS of 1280.285 and per-axis standard deviations in millimetres](docs/nis-output.png)
+
+**For the second run**, I used the ground truth position and attitude to work out where the prism was during flight, $\mathbf p+R\mathbf r$. I tried shifting the Leica timestamps in 1 ms steps. The best match was the same 135 ms I was already subtracting. What I changed was $V$. I took the variance of the remaining differences along each axis and used those three values for the whole flight.
+
+My average NIS dropped to **12.16**, even though the innovations actually spread out more on all three axes. How? On the $y$ axis alone, I'd gone from assuming 0.16 mm of measurement uncertainty to 5.33 mm. That increased the uncertainty in my prediction of the Leica reading, $S=HPH^\top+V$, so the same gap between my prediction and the measurement counted less toward the NIS.
 
 ![Follow-up run showing a mean NIS of 12.162](docs/nis-output-follow-up.png)
 
+**For the third run**, I asked myself why I'd use the same $V$ while hovering and flying at full speed. If my timestamp is off by 10 ms at 1 m/s, I'm off by 10 mm. At 3 m/s, that same delay costs me 30 mm.
+
+I went back to my original $V$ from when the drone was sitting still. To estimate how much uncertainty to add, I divided the distance between the time-aligned Leica and ground truth prism positions by the ground truth speed at each reading and averaged the squared results. That gave me the equivalent of about 9.5 ms of timing error. It's a rough estimate since other errors also contribute to those differences. At each Leica update, I used my estimated speed to adjust $V$.
+
+$$
+V = V_{\mathrm{still}} + \|\mathbf v\|^2 (8.98 \times 10^{-5}\,\mathrm{s}^2) I_3.
+$$
+
+My average NIS came down to **6.95**. I also switched from explicitly inverting $S$ to using `np.linalg.solve` for the gain and NIS. When I reran it with the old inverse calculation and the same speed-dependent $V$, I still got 6.95. The first array below shows the measurement standard deviations at the last update only, since $V$ now changes throughout the flight.
+
 ![Third run showing a mean NIS of 6.9515](docs/nis-output-third.png)
+
+I'm still over twice the expected mean of 3. My innovations are still larger than the filter expects, and a lower NIS alone doesn't tell me whether my position estimate got any better.
 
 ### Predicted Uncertainty vs. Observed Innovations
 
