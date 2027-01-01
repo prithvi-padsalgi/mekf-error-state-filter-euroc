@@ -319,14 +319,6 @@ I also came out of this with a better list of why a filter can be overconfident:
 
 This test is about the last two. The first three mostly show up on real data, so I need both.
 
-## What's Next
-
-- **NEES,** on the same simulated flights. I already save the true biases for it.
-- **Put the marker offset back** in both the simulated Leica and the filter.
-- **Start each flight a little wrong,** drawn from my real $`P_0`$. I don't trust my gyro bias there. I average nine seconds of readings and claim the result is good to about 0.0001 rad/s, using $\sigma^2/N$. It's 0.0013 rad/s from EuRoC's own estimate on one axis. That formula assumes every reading's noise is independent, and it might not be.
-- **Fix the process noise on the real flight.** My filter measures the IMU noise while the drone sits still, but $Q$ still uses the smaller datasheet numbers. In a quick test on a copy, using the measured noise took the real NIS from 6.95 to 4.12. That fits what Monte Carlo is telling me, but it isn't in the repo yet.
-- **Break it on purpose.** A shaking mount gives errors that depend on the last one. If adding that makes the simulation look like the real flight, I may have found another cause.
-
 ## Running It
 
 ```bash
