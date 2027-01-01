@@ -1,8 +1,8 @@
 # Monte Carlo: Is It My Math or My Noise?
 
-On the real flight, my filter's mean NIS is **6.95**. A filter that knows how wrong it is would average 3. So mine is overconfident, and one flight can't tell me why. A bug in my math and a wrong noise number would look the same.
+On the real flight, my filter's mean NIS is **6.95**. A filter that knows how wrong it is would average 3, so mine is overconfident.
 
-So I built a flight where I know everything. I took a true path, made up the sensor readings a drone would have seen along it, and added noise with exactly the sizes my filter assumes. Then I ran the filter on 50 of those flights.
+TO remedy this, I built a flight where I know everything. I took a true path, made up the sensor readings a drone would have seen along it, and added noise with exactly the sizes my filter assumes. Then I ran the filter on 50 of those flights.
 
 ![Mean NIS of 50 simulated flights, all close to 3, with the real flight at 6.95](docs/monte-carlo-nis.png)
 
@@ -119,14 +119,6 @@ This is where it started to make sense to me. Each row adds one thing:
 White noise partly cancels itself out. A bias keeps pushing the same way, so it does a lot more damage. Then the Leica takes the position error from hundreds of metres to millimetres.
 
 ## What I Struggled With
-
-### Running the sensor backwards
-
-My first question was why I was "undoing" anything. In the filter, the sensor gives me $`\mathbf{a}_m`$ and I work out $\mathbf{a}$. In the simulation there's no sensor, so the unknown switches sides.
-
-It took me a few wrong answers to get there. I said a tilted drone reads $R\mathbf{g}$. Then I wrote $`R^\top\mathbf{a}+\mathbf{g}`$, which has gravity's sign flipped and rotates only half of the expression.
-
-What fixed it was remembering what an accelerometer feels. It never feels gravity, only the push from the blades. If the drone tilts and the blades push just as hard, the reading doesn't change at all, because the sensor tilts with the drone. So I find the push in the world frame first, $`\mathbf{a}-\mathbf{g}`$, and *then* rotate it into the body.
 
 ### "But the ground truth velocity has noise"
 
@@ -347,4 +339,4 @@ Change `range(50)` to `range(3)` for a quick look.
 
 ## Who Wrote What
 
-I worked through this with Claude as a tutor, mostly through hints and questions. I wrote the first versions of the accelerometer, gyro and propagation loops, the Leica update and the 50-run loop, and Claude pointed out or fixed the mistakes described above. $`F_x`$, $`F_i`$, $`Q_i`$, the right Jacobian and the $V$ formula come from my real filter. Claude wrote the noise and bias generators, the simulated Leica, the covariance propagation and bias subtraction, and a few small helpers when I asked for them, plus `monte_carlo_figures.py`. It also ran the extra checks (the 400 flights, the 8-flight comparisons and the quick test with measured noise) and helped write this page.
+I worked through this with Claude as a tutor, mostly through hints and questions. I wrote the first versions of the accelerometer, gyro and propagation loops, the Leica update and the 50-run loop, and Claude pointed out or fixed the mistakes described above. $`F_x`$, $`F_i`$, $`Q_i`$, the right Jacobian and the $V$ formula come from my real filter. Claude wrote the a few small helpers when I asked for them, plus `monte_carlo_figures.py`. It also ran the extra checks (the 400 flights, the 8-flight comparisons and the quick test with measured noise) and helped write this page.
