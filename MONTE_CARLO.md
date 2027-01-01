@@ -173,16 +173,6 @@ The [key insights](#key-insights) are about this simulation. These I'll take to 
 - **One average can hide a lot.** A NIS of 3 didn't catch my timing mistakes.
 - **More flights only help slowly.** With $N$ flights, a measured spread is off by about $1/\sqrt{2N}$. That's 10% for 50 flights and about 2% for 1,000.
 
-I also came out of this with a better list of why a filter can be overconfident:
-
-1. The noise numbers are wrong: $Q$, $V$ or $`P_0`$.
-2. Something real isn't modelled, like a delay, an offset or vibration.
-3. The noise isn't random from one reading to the next.
-4. The linearization is bad, because it's built around an attitude that's wrong.
-5. There's a bug.
-
-This test is about the last two. The first three mostly show up on real data, so I need both.
-
 ## What I Struggled With
 
 ### "But the ground truth velocity has noise"
