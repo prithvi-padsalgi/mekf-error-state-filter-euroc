@@ -230,6 +230,7 @@ How I built it, everything I got wrong on the way, and what it doesn't prove are
 
 ## What's Next
 
+- ~~**Monte Carlo.**~~ Done: 50 simulated flights averaged a NIS of 3.00 ([MONTE_CARLO.md](MONTE_CARLO.md)).
 - **NEES.** NIS only checks the filter against the Leica. NEES checks the full error against ground truth: $`\epsilon_{\mathrm{NEES}}=\delta\mathbf{x}^\top P^{-1}\delta\mathbf{x}`$.
 - **More Monte Carlo,** with the prism offset and a starting error, which the first version leaves out.
 - **Finding the GPS delay without ground truth.** On the rocket I won't have any. Running the filter with 21 different Leica shifts and keeping the one with the smallest innovations gives 0.14 s here, close to the 0.135 s I got from ground truth ([offset_imu.py](extras/offset_imu.py)). I plan to do the same with GPS.
