@@ -1,6 +1,6 @@
 # Error-State Kalman Filter from Scratch: IMU + Laser Tracker on EuRoC
 
-I built an 18-state error-state Kalman filter (a multiplicative EKF) in Python and ran it on real flight data, the Machine Hall 01 recording from the [EuRoC MAV dataset](https://projects.asl.ethz.ch/datasets/euroc-mav/). It integrates a 200 Hz IMU and corrects the drift with position readings from a Leica laser tracker, about 20 per second. I derived the math by hand from Joan Solà's paper and wrote the filter with NumPy, without a filtering library.
+I built an 18-state error-state Kalman filter (a multiplicative EKF) in Python and ran it on real flight data, the Machine Hall 01 recording from the [EuRoC MAV dataset](https://projects.asl.ethz.ch/datasets/euroc-mav/). It integrates a 200 Hz IMU and corrects the drift with position readings from a Leica laser tracker, about 17 per second. I derived the math by hand from Joan Solà's paper and wrote the filter with NumPy, without a filtering library.
 
 ![Filter path on top of ground truth, and the distance between them over time](docs/path-vs-truth.png)
 
@@ -211,7 +211,7 @@ A bug and a wrong noise number look the same on one real flight. So I made my ow
 
 They averaged **3.00**, with single flights from 2.91 to 3.12. So when the noise is what I told the filter, it's as sure of itself as it should be. That points to $Q$ and $V$ not matching the real sensors, more than to my math. It isn't the whole answer yet, because the simulation leaves out the prism offset and NIS only checks position.
 
-How I built it, everything I got wrong on the way, and what it doesn't prove are in [MONTE_CARLO.md](MONTE_CARLO.md).
+How I built it, what I struggled with, and what it doesn't prove are in [MONTE_CARLO.md](MONTE_CARLO.md).
 
 ## What I Learned
 

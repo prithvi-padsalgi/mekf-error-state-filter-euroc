@@ -41,7 +41,7 @@ def turn(R, θ):
 v_est = np.tile(mc.v[0], (flights, 1))
 R_est = np.tile(mc.quat_to_Rodriguez(mc.q[0, 0], mc.q[0, 1:4]), (flights, 1, 1))
 bias_w, bias_a = np.zeros((flights, 3)), np.zeros((flights, 3))
-q_true = mc.q / np.linalg.norm(mc.q, axis=1)[:, None]     # the file rounds q to 6 decimals, which adds up over 30,000 steps
+q_true = mc.q / np.linalg.norm(mc.q, axis=1)[:, None]     # some q in the file are slightly longer than 1, which adds up over 30,000 steps
 P, Q = np.zeros((18, 18)), mc.Qi(mc.Q_wn, mc.Q_an, mc.Q_ww, mc.Q_aw, dt)
 time, spread, claim = [], [], []
 for i in range(n):
