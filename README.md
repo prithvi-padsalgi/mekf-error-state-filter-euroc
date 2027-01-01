@@ -12,7 +12,7 @@ The first complete run tracked the drone well, but the filter was badly overconf
 | 2 | Leica noise measured in flight | 12.16 |
 | 3 | Leica noise that grows with the drone's speed | **6.95** |
 
-It's better, but it's not finished. A perfectly consistent filter would average 3. The [debugging story](#from-1280-to-7) and the [limitations](#limitations) are below, and the full math is in [DERIVATIONS.md](DERIVATIONS.md).
+It's better, but it's not finished. A perfectly consistent filter would average 3. To find out if my math was to blame, I ran the filter on 50 simulated flights where I knew the noise exactly, and it averaged **3.00** ([MONTE_CARLO.md](MONTE_CARLO.md)). The [debugging story](#from-1280-to-7) and the [limitations](#limitations) are below, and the full math is in [DERIVATIONS.md](DERIVATIONS.md).
 
 ## Why I Built This
 
@@ -203,12 +203,23 @@ Position got slightly **worse** as the filter got more honest. That makes sense:
 
 ![NIS at each Leica update in the final run](docs/nis-over-time.png)
 
+## Monte Carlo: Is It My Math or My Noise?
+
+A bug and a wrong noise number look the same on one real flight. So I made my own flights. I worked backwards from a true path to what a perfect IMU and Leica would read, added noise with exactly the sizes in my $Q$ and $V$, and ran the filter on 50 of them.
+
+![Mean NIS of 50 simulated flights, all close to 3, with the real flight at 6.95](docs/monte-carlo-nis.png)
+
+They averaged **3.00**, with single flights from 2.91 to 3.12. So when the noise is what I told the filter, it's as sure of itself as it should be. That points to $Q$ and $V$ not matching the real sensors, more than to my math. It isn't the whole answer yet, because the simulation leaves out the prism offset and NIS only checks position.
+
+How I built it, everything I got wrong on the way, and what it doesn't prove are in [MONTE_CARLO.md](MONTE_CARLO.md).
+
 ## What I Learned
 
 - **A filter can track well and still be wrong about itself.** My first run was within half a centimetre and had a NIS of 1280.
 - **Measure noise in the conditions you'll use it in.** Nine quiet seconds on the ground told me nothing about the sensor in flight.
 - **Look at how an error behaves before guessing at its cause.** Sorting NIS by speed is what pointed to the clock.
 - **Tuning isn't the same as finding the cause.** I could have raised $V$ until NIS hit 3, and I wouldn't have learned about the delay.
+- **Test the math where you know the answer.** Fifty simulated flights told me something the real one couldn't.
 
 ## Limitations
 
@@ -220,7 +231,7 @@ Position got slightly **worse** as the filter got more honest. That makes sense:
 ## What's Next
 
 - **NEES.** NIS only checks the filter against the Leica. NEES checks the full error against ground truth: $`\epsilon_{\mathrm{NEES}}=\delta\mathbf{x}^\top P^{-1}\delta\mathbf{x}`$.
-- **Monte Carlo runs** with simulated noise, so the statistics don't depend on a single flight.
+- **More Monte Carlo,** with the prism offset and a starting error, which the first version leaves out.
 - **Finding the GPS delay without ground truth.** On the rocket I won't have any. Running the filter with 21 different Leica shifts and keeping the one with the smallest innovations gives 0.14 s here, close to the 0.135 s I got from ground truth ([offset_imu.py](extras/offset_imu.py)). I plan to do the same with GPS.
 - **The C port** to the Teensy 4.1 for the SSPL payload.
 
@@ -233,6 +244,7 @@ pip install -r requirements.txt
 python NIS.py        # runs the filter and prints the mean NIS
 python offset.py     # measures the Leica delay and the leftover lateness
 python figures.py    # remakes the plots above
+python monte_carlo.py    # 50 simulated flights, about 4 minutes
 ```
 
 | File | What it does |
@@ -240,7 +252,8 @@ python figures.py    # remakes the plots above
 | [propogation.py](propogation.py) | The filter: calibration, propagation, Leica update, injection and reset |
 | [NIS.py](NIS.py) | Consistency check |
 | [offset.py](offset.py) | Leica clock delay and speed-dependent noise, using ground truth |
-| [figures.py](figures.py) | Plots in this README |
+| [monte_carlo.py](monte_carlo.py) | 50 simulated flights with known noise |
+| [figures.py](figures.py), [monte_carlo_figures.py](monte_carlo_figures.py) | Plots in this README and in MONTE_CARLO.md |
 
 Everything else is in [extras](extras): early scripts, side experiments and EuRoC's sensor calibration files.
 
@@ -260,7 +273,7 @@ Everything else is in [extras](extras): early scripts, side experiments and EuRo
 
 ## How I Used AI
 
-I used Claude as a tutor while building this. It asked me questions, checked my code and ran extra tests on copies of the filter. It also wrote a few lines of the code, plus `figures.py` and `offset_imu.py`. I used Claude and ChatGPT to help write and edit this README. The handwritten derivations are mine.
+I used Claude as a tutor while building this. It asked me questions, checked my code and ran extra tests on copies of the filter. It also wrote a few lines of the filter, parts of `monte_carlo.py` ([who wrote what](MONTE_CARLO.md#who-wrote-what)), and all of `figures.py`, `monte_carlo_figures.py` and `offset_imu.py`. I used Claude and ChatGPT to help write and edit this README, and Claude for MONTE_CARLO.md. The handwritten derivations are mine.
 
 ## References
 
